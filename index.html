@@ -32,7 +32,14 @@
      de estado y queda un hueco abajo. Si el documento mide 100vh (la pantalla entera, más que esa ventana), iOS
      agranda la app hasta el borde. La clase la pone un script en <head>: en iOS 26 la app de inicio no cumple
      (display-mode: standalone), pero navigator.standalone sí lo detecta */
-  html.ios-app, html.ios-app body{height:100vh}
+  /* calc(100% + zona segura superior): 956 en el caso del fallo; si la app no va bajo la barra, la zona es 0
+     y no cambia nada */
+  html.ios-app{min-height:min(100lvh, calc(100% + env(safe-area-inset-top)))}
+  /* iOS 26 difumina la parte de arriba de la app de inicio (barra de estado + ~40 pt) salvo que encuentre en el
+     borde superior un elemento fijo, a todo lo ancho, de más de 10 px y con color de fondo sólido. Esta franja
+     cumple esas reglas sin pintarse (background-clip:text sin texto) ni recibir toques */
+  #edgeStrip{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;
+    background-color:#0f0f11;-webkit-background-clip:text;background-clip:text}
   body{position:fixed;inset:0;display:flex;flex-direction:column;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -250,6 +257,7 @@
 </head>
 <body>
 
+<div id="edgeStrip" aria-hidden="true"></div>
 <div id="satProbe" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
   padding-top:env(safe-area-inset-top)"></div>
 <header>
@@ -1641,7 +1649,7 @@
     const de = document.documentElement, b = document.body.getBoundingClientRect();
     const meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content;
     $('#diag').textContent =
-      `v10 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
+      `v11 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
       `vh ${unitPx('vh')} · lvh ${unitPx('lvh')} · dvh ${unitPx('dvh')} · html ${Math.round(de.getBoundingClientRect().height)}\n` +
       `ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height}\n` +
       `zona sup ${getComputedStyle($('#satProbe')).paddingTop} · cuerpo ${Math.round(b.top)}–${Math.round(b.bottom)} · ` +
