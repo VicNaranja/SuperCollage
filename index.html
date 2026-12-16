@@ -44,6 +44,13 @@
   /* Lienzo */
   #stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;position:relative}
   #view{display:block;touch-action:none;box-shadow:0 0 0 1px #2c2c31,0 10px 30px rgba(0,0,0,.55)}
+  /* Huecos de las fotos que se están preparando: animados por CSS, sin redibujar el lienzo */
+  #loaders{position:absolute;left:0;top:0;pointer-events:none}
+  .ld{position:absolute;display:flex;align-items:center;justify-content:center}
+  .ld::before{content:"";position:absolute;inset:1px;background:var(--ph);animation:pulse 1.6s ease-in-out infinite}
+  .ld i{position:relative;width:24px;height:24px;max-width:40%;max-height:40%;border-radius:50%;
+    border:2.5px solid transparent;border-top-color:var(--accent);border-right-color:var(--accent);animation:spin .8s linear infinite}
+  @keyframes pulse{50%{opacity:.55}}
 
   /* Panel de herramientas */
   #panel{background:var(--panel);border-top:1px solid var(--line);height:172px;padding:14px 16px 10px;overflow:hidden}
@@ -199,7 +206,7 @@
   </div>
 </header>
 
-<div id="stage"><canvas id="view"></canvas></div>
+<div id="stage"><canvas id="view"></canvas><div id="loaders"></div></div>
 
 <div id="panel">
   <section data-tab="gallery">
@@ -330,6 +337,7 @@
   const EXPORT_LONG = 4096;        // lado largo del JPG exportado
   const EXPORT_MAX_AREA = 16e6;    // límite de píxeles de canvas en Safari iOS (~16,7 MP)
   const MAX_ZOOM = 6;
+  const DEBUG = /[?&]debug\b/.test(location.search);   // ?debug: muestra el tiempo de carga
   // Relaciones de aspecto como [lado corto, lado largo]
   const ASPECTS = [[1,1],[4,5],[3,4],[2,3],[9,16],[9,19.5]];
 
@@ -442,6 +450,7 @@
     viewCells = computeCells(Math.max(n, 1), effLayout(), viewW, viewH);
 
     if (n === 0) {
+      renderLoaders();
       const c = viewCells[0];
       ctx.fillStyle = state.color === '#ffffff' ? '#e6e6ea' : '#222226';
       ctx.fillRect(c.x, c.y, c.w, c.h);
@@ -454,26 +463,13 @@
       return;
     }
 
-    let pending = false;
-    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 260);
     state.photos.forEach((p, i) => {
+      if (p.loading) return;   // su hueco lo pinta la capa #loaders
       const c = viewCells[i];
-      if (p.loading) {
-        // hueco que late suavemente mientras la foto se prepara
-        pending = true;
-        const light = state.color === '#ffffff';
-        ctx.fillStyle = light ? `rgba(200,200,208,${0.55 + 0.35 * pulse})` : `rgba(58,58,66,${0.55 + 0.35 * pulse})`;
-        ctx.fillRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2);   // 1 px de aire para distinguir huecos sin bordes
-        const R = Math.min(12, c.w / 5, c.h / 5), a0 = performance.now() / 140;
-        ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-        ctx.strokeStyle = '#ff3ea5';
-        ctx.beginPath(); ctx.arc(c.x + c.w / 2, c.y + c.h / 2, R, a0, a0 + 4.2); ctx.stroke();
-        return;
-      }
       const r = srcRect(p, c, p.src.width, p.src.height);
       ctx.drawImage(p.src, r.sx, r.sy, r.sw, r.sh, c.x, c.y, c.w, c.h);
     });
-    if (pending) scheduleDraw();
+    renderLoaders();
 
     const c = viewCells[state.selected];
     if (c) {
@@ -482,7 +478,44 @@
     }
   }
 
+  // Huecos de carga sobre el lienzo (solo se tocan cuando cambia algo, la animación es CSS)
+  const loaders = $('#loaders');
+  let loadersKey = '';
+  function renderLoaders() {
+    const ph = state.color === '#ffffff' ? '#c8c8d0' : '#3a3a42';
+    const cells = state.photos.map((p, i) => p.loading && viewCells[i]).filter(Boolean);
+    const key = view.offsetLeft + ',' + view.offsetTop + ph + cells.map(c => [c.x, c.y, c.w, c.h].map(Math.round).join()).join('|');
+    if (key === loadersKey) return;
+    loadersKey = key;
+    loaders.style.transform = `translate(${view.offsetLeft}px,${view.offsetTop}px)`;
+    loaders.style.setProperty('--ph', ph);
+    loaders.innerHTML = cells.map(c =>
+      `<div class="ld" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px"><i></i></div>`).join('');
+  }
+
   // ---------- Carga de fotos ----------
+  // Solo lee la cabecera (tamaño ya girado según EXIF): no decodifica los píxeles
+  function imageSize(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { res({ w: img.naturalWidth, h: img.naturalHeight }); URL.revokeObjectURL(url); img.src = ''; };
+      img.onerror = e => { URL.revokeObjectURL(url); rej(e); };
+      img.src = url;
+    });
+  }
+
+  // Decodifica ya reducida y fuera del hilo principal. null si el navegador no lo hace bien.
+  async function decodeReduced(file, w, h, tw) {
+    if (typeof createImageBitmap !== 'function' || w === h) return null;   // cuadradas: no se puede comprobar el giro
+    let bmp;
+    try {
+      // Solo el ancho: así, si el navegador ignorase el EXIF, la proporción saldría cambiada y se detecta
+      bmp = await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: tw, resizeQuality: 'high' });
+    } catch (e) { return null; }
+    if (Math.abs(bmp.width / bmp.height - w / h) > 0.02 * (w / h)) { bmp.close(); return null; }
+    return bmp;
+  }
+
   async function loadImage(file) {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -502,16 +535,22 @@
   }
 
   async function makePhoto(file) {
-    const { img, url } = await loadImage(file);
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    const k = Math.min(1, PREVIEW_MAX / Math.max(iw, ih));
+    const { w, h } = await imageSize(file);
+    const k = Math.min(1, PREVIEW_MAX / Math.max(w, h));
     const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
     const ctx = c.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(url);
-    img.src = '';
+    const bmp = await decodeReduced(file, w, h, c.width);
+    if (bmp) {
+      ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close();
+    } else {
+      const { img, url } = await loadImage(file);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      img.src = '';
+    }
     return { file, src: c, thumb: makeThumb(c), cx: 0.5, cy: 0.5, zoom: 1 };
   }
 
@@ -537,6 +576,7 @@
     markDirty();
     refreshAll();
     let failed = 0;
+    const t0 = performance.now();
     await pool(slots, 2, async slot => {
       try {
         const p = await makePhoto(slot.file);
@@ -551,6 +591,7 @@
       refreshAll();
     });
     if (failed) toast('No se pudo abrir alguna foto');
+    else if (DEBUG) toast(`${slots.length} fotos en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   }
 
   // ---------- Selectores de archivos ----------
