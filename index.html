@@ -19,16 +19,22 @@
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   [hidden]{display:none !important}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  /* El fondo del documento asoma bajo la app en la franja inferior del iPhone:
+     en el editor se pinta del color del menú para que este llegue al borde */
+  html{background:var(--panel)}
+  html.at-home{background:var(--bg)}
+  html,body{margin:0;height:100%;color:var(--text);
     font:15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
     overscroll-behavior:none;touch-action:manipulation}
+  body{background:var(--bg)}
   body{position:fixed;inset:0;display:flex;flex-direction:column;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
   button:disabled{opacity:.35;cursor:default}
 
   /* Cabecera */
-  header{display:flex;align-items:center;justify-content:space-between;
+  /* Fija y opaca: así iOS tiñe la barra de estado de su color en vez de difuminar lo que hay debajo */
+  header{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;
     padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
   .brand{display:flex;align-items:center;gap:2px;font-weight:650;font-size:17px;letter-spacing:.01em;margin-left:-6px}
   .brand svg{width:22px;height:22px;color:var(--muted)}
@@ -38,7 +44,7 @@
     background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
   @media (max-width:380px){ #exportBtn svg{display:none} .brand{font-size:16px} }
   #exportBtn{display:flex;align-items:center;gap:6px;background:var(--accent);color:var(--accent-ink);
-    font-weight:650;padding:8px 14px;border-radius:999px;box-shadow:var(--glow)}
+    font-weight:650;padding:8px 14px;border-radius:999px;box-shadow:0 0 10px rgba(255,62,165,.3)}
   #exportBtn svg{width:18px;height:18px}
 
   /* Lienzo */
@@ -1118,11 +1124,12 @@
 
   function showHome(view = 'main') {
     home.hidden = false;
+    document.documentElement.classList.add('at-home');
     $('#homeMain').hidden = view !== 'main';
     $('#homeOpen').hidden = view !== 'open';
     if (view === 'open') renderSavedGrid(); else updateHomeMain();
   }
-  function hideHome() { home.hidden = true; fitView(); }
+  function hideHome() { home.hidden = true; document.documentElement.classList.remove('at-home'); fitView(); }
 
   async function updateHomeMain() {
     const n = state.photos.length;
