@@ -210,6 +210,9 @@
     background:linear-gradient(90deg,#00e5ff,#ff3ea5);-webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 0 16px rgba(255,62,165,.35))}
   .tag{margin:10px 0 34px;color:var(--muted);font-size:16px}
+  /* Provisional: medidas de pantalla para depurar el iPhone */
+  #diag{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 6px);text-align:center;
+    font:11px/1.4 ui-monospace,Menlo,monospace;color:#6a6a72;white-space:pre}
   .home-actions{width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
   .big{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;border-radius:16px;text-align:left;
     background:rgba(36,36,42,.85);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -387,6 +390,7 @@
     </div>
     <h1 class="logo">SuperCollage</h1>
     <p class="tag">Tus fotos, en un solo marco.</p>
+    <div id="diag"></div>
     <div class="home-actions">
       <button type="button" class="big primary" id="hNew">
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
@@ -1642,6 +1646,19 @@
   }
   fixFullHeight();
   addEventListener('orientationchange', () => setTimeout(fixFullHeight, 300));
+
+  // Provisional: muestra en la pantalla inicial lo que ve la app (sin alert ni bucles)
+  function showDiag() {
+    const de = document.documentElement, b = document.body.getBoundingClientRect();
+    const meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content;
+    $('#diag').textContent =
+      `v7 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · barra ${meta}\n` +
+      `ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height}\n` +
+      `zona sup ${getComputedStyle($('#satProbe')).paddingTop} · cuerpo ${Math.round(b.top)}–${Math.round(b.bottom)} · ` +
+      `${de.classList.contains('fullh') ? 'ajuste ' + de.style.getPropertyValue('--appH') : 'sin ajuste'}`;
+  }
+  showDiag();
+  setTimeout(showDiag, 1000);
 
   renderColor(); renderAspect(); renderGallery(); renderDesign();
   buildFontList(); buildColorList(); renderText(); loadUserFonts();
