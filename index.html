@@ -12,6 +12,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>if (navigator.standalone) document.documentElement.classList.add('ios-app');</script>
 <style>
   :root{
     --bg:#0f0f11; --panel:#18181b; --panel2:#24242a; --line:#2e2e34;
@@ -27,14 +28,11 @@
     font:15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
     overscroll-behavior:none;touch-action:manipulation}
   body{background:var(--bg)}
-  /* iOS 26, app de la pantalla de inicio: dibuja la página desde arriba del todo (bajo la barra de estado) pero
-     le da de alto la pantalla menos esa barra, y queda un hueco abajo. Ahí se usa el alto de la pantalla (fixFullHeight) */
-  html.fullh body, html.fullh #home, html.fullh .overlay{bottom:auto;height:var(--appH)}
-  /* Arreglo conocido del fallo de WebKit 301108 (iOS 26): si el documento es más alto que esa ventana recortada,
-     iOS agranda la app hasta el borde. 100vh y 100lvh miden la pantalla entera; 100% y dvh, la ventana corta */
-  @media (display-mode: standalone), (display-mode: fullscreen){
-    html{height:100vh;min-height:min(100lvh, calc(100% + env(safe-area-inset-top)))}
-  }
+  /* Fallo de WebKit 301108 (iOS 26): la app de la pantalla de inicio arranca con la ventana recortada por la barra
+     de estado y queda un hueco abajo. Si el documento mide 100vh (la pantalla entera, más que esa ventana), iOS
+     agranda la app hasta el borde. La clase la pone un script en <head>: en iOS 26 la app de inicio no cumple
+     (display-mode: standalone), pero navigator.standalone sí lo detecta */
+  html.ios-app, html.ios-app body{height:100vh}
   body{position:fixed;inset:0;display:flex;flex-direction:column;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -1633,29 +1631,6 @@
     renderGallery(); renderDesign(); renderText(); scheduleDraw();
   }
 
-  // Solo en la app de inicio y si la página empieza bajo la barra de estado. El alto sale de la pantalla
-  // (no de la ventana), así que cambiarlo no altera el cálculo y no puede entrar en bucle.
-  let fullH = false;
-  function fixFullHeight() {
-    if (!navigator.standalone) return;
-    const sat = parseFloat(getComputedStyle($('#satProbe')).paddingTop) || 0;
-    const portrait = innerHeight >= innerWidth;
-    const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    if (!fullH) {
-      if (!(sat > 0 && full - innerHeight > 1 && full - innerHeight <= sat + 2)) return;
-      fullH = true;
-      document.documentElement.classList.add('fullh');
-    }
-    const v = full + 'px';
-    if (document.documentElement.style.getPropertyValue('--appH') !== v) document.documentElement.style.setProperty('--appH', v);
-  }
-  // iOS ajusta el alto de la ventana después de arrancar: se vuelve a mirar en cada cambio de tamaño.
-  // Una vez activado no se desactiva y su valor no depende de la ventana, así que no hay realimentación.
-  fixFullHeight();
-  [300, 1000].forEach(ms => setTimeout(() => { fixFullHeight(); showDiag(); }, ms));
-  addEventListener('resize', () => { fixFullHeight(); showDiag(); });
-  addEventListener('orientationchange', () => setTimeout(fixFullHeight, 300));
-
   // Provisional: muestra en la pantalla inicial lo que ve la app (sin alert ni bucles)
   function unitPx(u) {
     const d = document.createElement('div');
@@ -1666,13 +1641,15 @@
     const de = document.documentElement, b = document.body.getBoundingClientRect();
     const meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content;
     $('#diag').textContent =
-      `v9 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
+      `v10 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
       `vh ${unitPx('vh')} · lvh ${unitPx('lvh')} · dvh ${unitPx('dvh')} · html ${Math.round(de.getBoundingClientRect().height)}\n` +
       `ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height}\n` +
       `zona sup ${getComputedStyle($('#satProbe')).paddingTop} · cuerpo ${Math.round(b.top)}–${Math.round(b.bottom)} · ` +
-      `${de.classList.contains('fullh') ? 'ajuste ' + de.style.getPropertyValue('--appH') : 'sin ajuste'}`;
+      `${de.classList.contains('ios-app') ? 'arreglo activo' : 'sin arreglo'}`;
   }
   showDiag();
+  [500, 1500].forEach(ms => setTimeout(showDiag, ms));
+  addEventListener('resize', showDiag);
 
   renderColor(); renderAspect(); renderGallery(); renderDesign();
   buildFontList(); buildColorList(); renderText(); loadUserFonts();
