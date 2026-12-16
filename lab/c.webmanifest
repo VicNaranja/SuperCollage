@@ -1,0 +1,9 @@
+{
+  "name": "Lab C",
+  "short_name": "Lab C",
+  "start_url": "/lab/c.html",
+  "scope": "/lab/",
+  "display": "standalone",
+  "background_color": "#0f0f11",
+  "theme_color": "#0f0f11"
+}

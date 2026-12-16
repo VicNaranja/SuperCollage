@@ -31,21 +31,9 @@
      de estado y queda un hueco abajo. Si el documento mide 100vh (la pantalla entera, más que esa ventana), iOS
      agranda la app hasta el borde. La clase la pone un script en <head>: en iOS 26 la app de inicio no cumple
      (display-mode: standalone), pero navigator.standalone sí lo detecta */
-  /* calc(100% + zona segura superior): 956 en el caso del fallo; si la app no va bajo la barra, la zona es 0
-     y no cambia nada */
+  /* calc(100% + zona segura superior): la pantalla entera en el caso del fallo; si la app no va bajo la barra,
+     la zona es 0 y no cambia nada. Comprobado en iPhone (iOS 26) */
   html.ios-app{min-height:min(100lvh, calc(100% + env(safe-area-inset-top)))}
-  /* iOS 26 dibuja la app de inicio bajo la barra de estado (con o sin etiqueta) y difumina esa zona y unos 40 pt
-     más hacia abajo (medido: nítido desde ~94 pt con 62 pt de barra). Se baja la cabecera lo justo para que los
-     botones queden fuera; lo difuminado es fondo liso */
-  html.ios-app header{padding-top:calc(env(safe-area-inset-top) + 34px);padding-bottom:0}
-  /* y se compacta para que el collage pierda el mínimo alto */
-  html.ios-app #saveBtn{padding-top:5px;padding-bottom:5px}
-  html.ios-app #exportBtn{padding-top:6px;padding-bottom:6px}
-  /* Sin la etiqueta de barra translúcida, la app de inicio empieza bajo la barra de estado e iOS la rellena con el
-     color de un elemento fijo, a todo lo ancho, de más de 10 px y con fondo sólido en el borde superior (si no, la
-     difumina). Esta franja cumple esas reglas sin pintarse (background-clip:text sin texto) ni recibir toques */
-  #edgeStrip{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;
-    background-color:#0f0f11;-webkit-background-clip:text;background-clip:text}
   body{position:fixed;inset:0;display:flex;flex-direction:column;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -226,9 +214,6 @@
     background:linear-gradient(90deg,#00e5ff,#ff3ea5);-webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 0 16px rgba(255,62,165,.35))}
   .tag{margin:10px 0 34px;color:var(--muted);font-size:16px}
-  /* Provisional: medidas de pantalla para depurar el iPhone */
-  #diag{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 6px);text-align:center;
-    font:11px/1.4 ui-monospace,Menlo,monospace;color:#6a6a72;white-space:pre}
   .home-actions{width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
   .big{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;border-radius:16px;text-align:left;
     background:rgba(36,36,42,.85);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -263,9 +248,6 @@
 </head>
 <body>
 
-<div id="edgeStrip" aria-hidden="true"></div>
-<div id="satProbe" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
-  padding-top:env(safe-area-inset-top)"></div>
 <header>
   <button type="button" class="brand" id="homeBtn" aria-label="Volver al inicio">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
@@ -407,7 +389,6 @@
     </div>
     <h1 class="logo">SuperCollage</h1>
     <p class="tag">Tus fotos, en un solo marco.</p>
-    <div id="diag"></div>
     <div class="home-actions">
       <button type="button" class="big primary" id="hNew">
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
@@ -1644,26 +1625,6 @@
     if (state.selected >= state.photos.length) state.selected = -1;
     renderGallery(); renderDesign(); renderText(); scheduleDraw();
   }
-
-  // Provisional: muestra en la pantalla inicial lo que ve la app (sin alert ni bucles)
-  function unitPx(u) {
-    const d = document.createElement('div');
-    d.style.cssText = `position:absolute;left:0;top:0;width:0;visibility:hidden;height:100${u}`;
-    document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h;
-  }
-  function showDiag() {
-    const de = document.documentElement, b = document.body.getBoundingClientRect();
-    const m = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'), meta = m ? m.content : 'sin etiqueta';
-    $('#diag').textContent =
-      `v15 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
-      `vh ${unitPx('vh')} · lvh ${unitPx('lvh')} · dvh ${unitPx('dvh')} · html ${Math.round(de.getBoundingClientRect().height)}\n` +
-      `ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height}\n` +
-      `zona sup ${getComputedStyle($('#satProbe')).paddingTop} · cuerpo ${Math.round(b.top)}–${Math.round(b.bottom)} · ` +
-      `${de.classList.contains('ios-app') ? 'arreglo activo' : 'sin arreglo'}`;
-  }
-  showDiag();
-  [500, 1500].forEach(ms => setTimeout(showDiag, ms));
-  addEventListener('resize', showDiag);
 
   renderColor(); renderAspect(); renderGallery(); renderDesign();
   buildFontList(); buildColorList(); renderText(); loadUserFonts();
