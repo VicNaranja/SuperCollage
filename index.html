@@ -30,6 +30,11 @@
   /* iOS 26, app de la pantalla de inicio: dibuja la página desde arriba del todo (bajo la barra de estado) pero
      le da de alto la pantalla menos esa barra, y queda un hueco abajo. Ahí se usa el alto de la pantalla (fixFullHeight) */
   html.fullh body, html.fullh #home, html.fullh .overlay{bottom:auto;height:var(--appH)}
+  /* Arreglo conocido del fallo de WebKit 301108 (iOS 26): si el documento es más alto que esa ventana recortada,
+     iOS agranda la app hasta el borde. 100vh y 100lvh miden la pantalla entera; 100% y dvh, la ventana corta */
+  @media (display-mode: standalone), (display-mode: fullscreen){
+    html{height:100vh;min-height:min(100lvh, calc(100% + env(safe-area-inset-top)))}
+  }
   body{position:fixed;inset:0;display:flex;flex-direction:column;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -1652,11 +1657,17 @@
   addEventListener('orientationchange', () => setTimeout(fixFullHeight, 300));
 
   // Provisional: muestra en la pantalla inicial lo que ve la app (sin alert ni bucles)
+  function unitPx(u) {
+    const d = document.createElement('div');
+    d.style.cssText = `position:absolute;left:0;top:0;width:0;visibility:hidden;height:100${u}`;
+    document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h;
+  }
   function showDiag() {
     const de = document.documentElement, b = document.body.getBoundingClientRect();
     const meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content;
     $('#diag').textContent =
-      `v8 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · barra ${meta}\n` +
+      `v9 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
+      `vh ${unitPx('vh')} · lvh ${unitPx('lvh')} · dvh ${unitPx('dvh')} · html ${Math.round(de.getBoundingClientRect().height)}\n` +
       `ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height}\n` +
       `zona sup ${getComputedStyle($('#satProbe')).paddingTop} · cuerpo ${Math.round(b.top)}–${Math.round(b.bottom)} · ` +
       `${de.classList.contains('fullh') ? 'ajuste ' + de.style.getPropertyValue('--appH') : 'sin ajuste'}`;
