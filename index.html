@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="SuperCollage">
 <meta name="theme-color" content="#0f0f11">
 <title>SuperCollage</title>
@@ -27,7 +27,8 @@
     font:15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
     overscroll-behavior:none;touch-action:manipulation}
   body{background:var(--bg)}
-  body{position:fixed;inset:0;display:flex;flex-direction:column;
+  /* --gap: lo que iOS 26 deja sin cubrir abajo en la app de inicio con barra translúcida (ver fixViewportGap) */
+  body{position:fixed;inset:0;bottom:calc(-1 * var(--gap, 0px));display:flex;flex-direction:column;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
   button:disabled{opacity:.35;cursor:default}
@@ -126,7 +127,7 @@
   .tbtn.add{background:var(--accent);color:var(--accent-ink)}
   .tbtn.danger{color:#ff6b6b}
   .tseg{align-self:flex-start;flex:0 0 auto}
-  .tseg button{padding:5px 14px}
+  .tseg button{padding:5px 11px}
   .tsub{flex:1;min-height:0}
   .fonts{display:flex;gap:8px;overflow-x:auto;height:100%;scrollbar-width:none}
   .fonts::-webkit-scrollbar{display:none}
@@ -179,7 +180,7 @@
   #toast.show{opacity:1}
 
   /* Pantalla inicial */
-  #home{position:fixed;inset:0;z-index:5;overflow:hidden;
+  #home{position:fixed;inset:0;bottom:calc(-1 * var(--gap, 0px));z-index:5;overflow:hidden;
     background:
       radial-gradient(120% 55% at 50% -12%, rgba(255,62,165,.30), transparent 62%),
       radial-gradient(90% 40% at 50% 112%, rgba(0,229,255,.12), transparent 70%),
@@ -238,6 +239,8 @@
 </head>
 <body>
 
+<div id="satProbe" style="position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)"></div>
 <header>
   <button type="button" class="brand" id="homeBtn" aria-label="Volver al inicio">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
@@ -294,6 +297,7 @@
       <button type="button" data-sub="font" class="on">Fuente</button>
       <button type="button" data-sub="color">Color</button>
       <button type="button" data-sub="size">Tamaño</button>
+      <button type="button" data-sub="spacing">Espaciado</button>
     </div>
     <div class="tsub" data-sub="font"><div class="fonts" id="fontList"></div></div>
     <div class="tsub" data-sub="color" hidden><div class="colors" id="colorList"></div></div>
@@ -305,6 +309,9 @@
         </div>
         <button type="button" class="lock on" id="tLock" aria-label="Mantener la proporción entre ancho y alto"></button>
       </div>
+    </div>
+    <div class="tsub" data-sub="spacing" hidden>
+      <div class="row"><label for="tLS">Letras</label><input id="tLS" type="range" min="-10" max="100" step="1"><output id="oLS"></output></div>
     </div>
   </section>
 
@@ -426,7 +433,7 @@
     orient: 'v',     // 'v' | 'h'
     outer: 0, inner: 0, bottom: 0,   // % del lado corto del collage
     color: '#ffffff',
-    texts: [],       // { text, font, color, x, y (centro, fracción del collage), w, h (% del lado corto) }
+    texts: [],       // { text, font, color, x, y (centro, fracción del collage), w, h (% del lado corto), ls (espaciado, % del tamaño) }
     textSel: -1,
     currentId: null, // id del collage guardado que está abierto (null = sin guardar)
     dirty: false,    // hay cambios sin guardar
@@ -983,9 +990,9 @@
   const fontSpec = (f, px) => `${f.weight} ${px}px ${f.family}`;
   const TEXT_COLORS = ['#ffffff', '#000000', '#ff3ea5', '#00e5ff', '#ffd60a', '#ff453a', '#30d158', '#0a84ff', '#bf5af2', '#8e8e93'];
   const SIZE_MIN = 2, SIZE_MAX = 40;
-  const textDef = { font: 'helvetica', color: '#ffffff', w: 10, h: 10 };   // lo último elegido, para textos nuevos
+  const textDef = { font: 'helvetica', color: '#ffffff', w: 10, h: 10, ls: 0 };   // lo último elegido, para textos nuevos
   let textLock = true, textSub = 'font';
-  const plainText = t => ({ text: t.text, font: t.font, color: t.color, x: t.x, y: t.y, w: t.w, h: t.h });
+  const plainText = t => ({ text: t.text, font: t.font, color: t.color, x: t.x, y: t.y, w: t.w, h: t.h, ls: t.ls || 0 });
 
   // El lienzo no carga las fuentes por sí solo: hay que pedirlas antes de dibujar
   const fontReady = new Map(), fontLoaded = new Set();
@@ -1008,14 +1015,29 @@
       ctx.font = fontSpec(f, px);
       ctx.fillStyle = t.color;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const lines = t.text.split('\n'), lh = px * 1.15;
-      const mw = Math.max(px * 0.6, ...lines.map(l => ctx.measureText(l).width));
+      const lines = t.text.split('\n'), lh = px * 1.15, sp = (t.ls || 0) / 100 * px;
+      const widths = lines.map(l => lineWidth(ctx, l, sp));
+      const mw = Math.max(px * 0.6, ...widths);
       const cx = t.x * W, cy = t.y * H;
       ctx.translate(cx, cy); ctx.scale(sx, 1);
-      lines.forEach((l, k) => ctx.fillText(l, 0, (k - (lines.length - 1) / 2) * lh));
+      lines.forEach((l, k) => {
+        const y = (k - (lines.length - 1) / 2) * lh;
+        if (!sp) { ctx.fillText(l, 0, y); return; }
+        // con espaciado, letra a letra (funciona igual en todos los navegadores)
+        ctx.textAlign = 'left';
+        let x = -widths[k] / 2;
+        for (const ch of l) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; }
+        ctx.textAlign = 'center';
+      });
       ctx.restore();
       if (forView) t._box = { x: cx - mw * sx / 2, y: cy - lines.length * lh / 2, w: mw * sx, h: lines.length * lh };
     });
+  }
+
+  function lineWidth(ctx, l, sp) {
+    if (!sp) return ctx.measureText(l).width;
+    const chars = [...l];
+    return chars.reduce((w, ch) => w + ctx.measureText(ch).width, 0) + sp * Math.max(0, chars.length - 1);
   }
 
   function hitText(pt) {
@@ -1090,6 +1112,7 @@
     const f1 = v => (Math.round(v * 2) / 2).toFixed(1).replace(/\.0$/, '');
     $('#tW').value = t.w; $('#oW').textContent = f1(t.w);
     $('#tH').value = t.h; $('#oH').textContent = f1(t.h);
+    $('#tLS').value = t.ls || 0; $('#oLS').textContent = (t.ls || 0) + ' %';
     const lk = $('#tLock');
     lk.classList.toggle('on', textLock);
     lk.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1126,7 +1149,7 @@
   $('#tAdd').addEventListener('click', () => {
     if (!state.photos.length) { toast('Añade fotos primero'); return; }
     const n = state.texts.length;
-    state.texts.push({ text: 'Texto', font: textDef.font, color: textDef.color, w: textDef.w, h: textDef.h,
+    state.texts.push({ text: 'Texto', font: textDef.font, color: textDef.color, w: textDef.w, h: textDef.h, ls: textDef.ls,
       x: 0.5, y: clamp(0.5 + (n % 5) * 0.08, 0, 1) });
     markDirty();
     selectText(state.texts.length - 1);
@@ -1179,6 +1202,13 @@
   }
   $('#tW').addEventListener('input', e => onSize('w', 'h', +e.target.value));
   $('#tH').addEventListener('input', e => onSize('h', 'w', +e.target.value));
+  $('#tLS').addEventListener('input', e => {
+    const v = +e.target.value, t = curText();
+    textDef.ls = v;
+    if (t) { t.ls = v; markDirty(); }
+    $('#oLS').textContent = v + ' %';
+    scheduleDraw();
+  });
   $('#tLock').addEventListener('click', () => { textLock = !textLock; renderSizes(); });
 
   // ---------- Fuentes importadas (se guardan en el dispositivo) ----------
@@ -1587,6 +1617,31 @@
   function refreshAll() {
     if (state.selected >= state.photos.length) state.selected = -1;
     renderGallery(); renderDesign(); renderText(); scheduleDraw();
+  }
+
+  // iOS 26, app en la pantalla de inicio con barra de estado translúcida: la página empieza bajo la barra
+  // pero su alto descuenta la barra, y queda un hueco abajo de esa altura. Si pasa, se alarga la app.
+  function fixViewportGap() {
+    const probe = $('#satProbe');
+    const sat = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    const screenH = innerWidth < innerHeight ? screen.height : screen.width;
+    const gap = screenH - innerHeight;
+    const on = navigator.standalone && sat > 0 && gap > 0 && gap <= sat + 2;
+    document.documentElement.style.setProperty('--gap', on ? gap + 'px' : '0px');
+  }
+  fixViewportGap();
+  addEventListener('resize', fixViewportGap);
+  // Diagnóstico: mantener pulsado el título de la pantalla inicial
+  {
+    let t = null;
+    const logo = $('.logo');
+    logo.addEventListener('pointerdown', () => { t = setTimeout(() => {
+      const st = getComputedStyle($('#satProbe'));
+      alert(`ventana ${innerWidth}×${innerHeight}\npantalla ${screen.width}×${screen.height}\n` +
+        `app de inicio: ${!!navigator.standalone}\nzona segura arriba ${st.paddingTop}, abajo ${st.paddingBottom}\n` +
+        `ajuste inferior: ${getComputedStyle(document.documentElement).getPropertyValue('--gap') || '0px'}`);
+    }, 700); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => logo.addEventListener(ev, () => clearTimeout(t)));
   }
 
   renderColor(); renderAspect(); renderGallery(); renderDesign();
