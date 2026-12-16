@@ -113,6 +113,46 @@
   .chip .shape{border:2px solid currentColor;border-radius:3px}
   .chip.on{outline:2px solid var(--accent);outline-offset:-2px;color:var(--text)}
 
+  /* Texto */
+  #panel section[data-tab=text]{display:flex;flex-direction:column;gap:7px}
+  #panel section[data-tab=text][hidden]{display:none}
+  .trow{display:flex;gap:8px;height:36px;flex:0 0 auto}
+  #tInput{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);
+    font:16px -apple-system,system-ui,sans-serif;padding:0 12px;outline:none;user-select:text;-webkit-user-select:text}
+  #tInput:focus{border-color:var(--accent)}
+  #tInput:disabled{opacity:.6}
+  .tbtn{flex:0 0 36px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--panel2)}
+  .tbtn svg{width:20px;height:20px}
+  .tbtn.add{background:var(--accent);color:var(--accent-ink)}
+  .tbtn.danger{color:#ff6b6b}
+  .tseg{align-self:flex-start;flex:0 0 auto}
+  .tseg button{padding:5px 14px}
+  .tsub{flex:1;min-height:0}
+  .fonts{display:flex;gap:8px;overflow-x:auto;height:100%;scrollbar-width:none}
+  .fonts::-webkit-scrollbar{display:none}
+  .fchip{position:relative;flex:0 0 auto;min-width:64px;max-width:96px;height:100%;padding:0 8px;border-radius:10px;background:var(--panel2);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .fchip b{font-size:21px;line-height:1.15;font-weight:inherit;white-space:nowrap}
+  .fchip span{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-family:-apple-system,system-ui,sans-serif;font-weight:400}
+  .fchip.on{outline:2px solid var(--accent);outline-offset:-2px}
+  .fchip.on span{color:var(--text)}
+  .fchip.imp{border:1.5px dashed #45454c;background:transparent;color:var(--muted)}
+  .fchip.imp svg{width:20px;height:20px}
+  .fchip .x{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.6);
+    display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;color:#fff}
+  .colors{display:flex;gap:10px;align-items:center;height:100%;overflow-x:auto;scrollbar-width:none;padding:0 2px}
+  .colors::-webkit-scrollbar{display:none}
+  .cdot{flex:0 0 34px;height:34px;border-radius:50%;border:1px solid #55555c;position:relative}
+  .cdot.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+  .cdot.custom{background:conic-gradient(#ff3b30,#ffcc00,#34c759,#00e5ff,#0a84ff,#bf5af2,#ff3ea5,#ff3b30);overflow:hidden}
+  .cdot.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0}
+  .sizes{display:flex;align-items:center;gap:10px;height:100%}
+  .srows{flex:1;min-width:0}
+  .srows .row{height:31px}
+  .lock{flex:0 0 40px;height:58px;border-radius:10px;background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .lock svg{width:22px;height:22px}
+  .lock.on{color:var(--accent)}
+
   /* Menú inferior */
   nav{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;
@@ -242,6 +282,32 @@
     </div>
   </section>
 
+  <section data-tab="text" hidden>
+    <div class="trow">
+      <input id="tInput" type="text" placeholder="Pulsa + para añadir un texto" enterkeyhint="done" autocomplete="off" autocorrect="off" disabled>
+      <button type="button" class="tbtn add" id="tAdd" aria-label="Añadir texto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" class="tbtn danger" id="tDel" aria-label="Quitar texto" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    </div>
+    <div class="seg tseg" id="tSeg">
+      <button type="button" data-sub="font" class="on">Fuente</button>
+      <button type="button" data-sub="color">Color</button>
+      <button type="button" data-sub="size">Tamaño</button>
+    </div>
+    <div class="tsub" data-sub="font"><div class="fonts" id="fontList"></div></div>
+    <div class="tsub" data-sub="color" hidden><div class="colors" id="colorList"></div></div>
+    <div class="tsub" data-sub="size" hidden>
+      <div class="sizes">
+        <div class="srows">
+          <div class="row"><label for="tW">Ancho</label><input id="tW" type="range" min="2" max="40" step="0.5"><output id="oW"></output></div>
+          <div class="row"><label for="tH">Alto</label><input id="tH" type="range" min="2" max="40" step="0.5"><output id="oH"></output></div>
+        </div>
+        <button type="button" class="lock on" id="tLock" aria-label="Mantener la proporción entre ancho y alto"></button>
+      </div>
+    </div>
+  </section>
+
   <section data-tab="aspect" hidden>
     <div class="seg" id="orientSeg">
       <button type="button" data-orient="v">Vertical</button>
@@ -264,6 +330,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="8" rx="1"/></svg>
     Bordes
   </button>
+  <button type="button" data-tab="text">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg>
+    Texto
+  </button>
   <button type="button" data-tab="aspect">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v16h16"/><path d="M2 6h16v16"/></svg>
     Aspecto
@@ -272,6 +342,7 @@
 
 <input id="pickMany" type="file" accept="image/*" multiple hidden>
 <input id="pickOne" type="file" accept="image/*" hidden>
+<input id="pickFont" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
 
 <div class="overlay" id="busy" hidden>
   <div class="busy-box"><div class="spinner"></div><div id="busyText">Generando collage…</div></div>
@@ -355,6 +426,8 @@
     orient: 'v',     // 'v' | 'h'
     outer: 0, inner: 0, bottom: 0,   // % del lado corto del collage
     color: '#ffffff',
+    texts: [],       // { text, font, color, x, y (centro, fracción del collage), w, h (% del lado corto) }
+    textSel: -1,
     currentId: null, // id del collage guardado que está abierto (null = sin guardar)
     dirty: false,    // hay cambios sin guardar
   };
@@ -476,11 +549,18 @@
       ctx.drawImage(p.src, r.sx, r.sy, r.sw, r.sh, c.x, c.y, c.w, c.h);
     });
     renderLoaders();
+    drawTexts(ctx, viewW, viewH, true);
 
     const c = viewCells[state.selected];
     if (c) {
       ctx.strokeStyle = '#ff3ea5'; ctx.lineWidth = 3;
       ctx.strokeRect(c.x + 1.5, c.y + 1.5, c.w - 3, c.h - 3);
+    }
+    const tb = state.texts[state.textSel] && state.texts[state.textSel]._box;
+    if (tb) {
+      ctx.strokeStyle = '#ff3ea5'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      ctx.strokeRect(tb.x - 6, tb.y - 4, tb.w + 12, tb.h + 8);
+      ctx.setLineDash([]);
     }
   }
 
@@ -664,6 +744,7 @@
     if (b.dataset.add) { openAdd(); return; }
     const i = +b.dataset.i;
     state.selected = state.selected === i ? -1 : i;
+    if (state.selected >= 0) { state.textSel = -1; renderText(); }
     renderGallery(); scheduleDraw();
   });
 
@@ -798,7 +879,8 @@
     const pt = localPt(e);
     pointers.set(e.pointerId, pt);
     if (pointers.size === 1) {
-      gesture = { idx: hitCell(pt), start: pt, last: pt, t: performance.now(), moved: false, pinch: null };
+      const ti = hitText(pt);
+      gesture = { idx: ti >= 0 ? -1 : hitCell(pt), text: ti, start: pt, last: pt, t: performance.now(), moved: false, pinch: null };
     } else if (gesture) {
       gesture.moved = true; gesture.pinch = null;
     }
@@ -808,6 +890,7 @@
     if (!pointers.has(e.pointerId) || !gesture) return;
     const pt = localPt(e);
     pointers.set(e.pointerId, pt);
+    if (gesture.text >= 0) { moveText(pt); return; }
     const i = gesture.idx;
     if (i < 0 || !state.photos[i]) return;
     if (pointers.size === 1) {
@@ -832,7 +915,11 @@
       gesture.last = [...pointers.values()][0];
       gesture.pinch = null;
     } else if (pointers.size === 0) {
-      if (!gesture.moved && e.type === 'pointerup' && performance.now() - gesture.t < 450) onTap(gesture.idx);
+      if (!gesture.moved && e.type === 'pointerup' && performance.now() - gesture.t < 450) {
+        if (gesture.text >= 0) selectText(gesture.text);
+        else if (state.textSel >= 0) selectText(-1);   // tocar fuera de un texto lo deselecciona
+        else onTap(gesture.idx);
+      }
       gesture = null;
     }
   }
@@ -842,7 +929,9 @@
   // Rueda del ratón para probar el zoom en el ordenador
   view.addEventListener('wheel', e => {
     e.preventDefault();
-    const pt = localPt(e), i = hitCell(pt);
+    const pt = localPt(e), ti = hitText(pt);
+    if (ti >= 0) { scaleText(state.texts[ti], Math.exp(-e.deltaY * 0.002)); renderText(); scheduleDraw(); return; }
+    const i = hitCell(pt);
     if (i < 0 || !state.photos[i]) return;
     transformPhoto(i, pt, pt, Math.exp(-e.deltaY * 0.002));
     scheduleDraw();
@@ -851,12 +940,292 @@
   function onTap(i) {
     if (state.photos.length === 0) { openAdd(); return; }
     state.selected = (i < 0 || state.selected === i) ? -1 : i;
-    if (state.selected >= 0) setTab('gallery');
+    if (state.selected >= 0) { state.textSel = -1; setTab('gallery'); renderText(); }
     renderGallery(); scheduleDraw();
   }
 
   // Evitar el zoom de página de Safari
   document.addEventListener('gesturestart', e => e.preventDefault());
+
+  // ---------- Texto ----------
+  // Fuentes del sistema (iPhone/Mac) y fuentes libres de Google Fonts incluidas en /fonts (licencia OFL)
+  const FONTS = [
+    { key: 'helvetica', label: 'Helvetica', family: '"Helvetica Neue", Helvetica, Arial, sans-serif', weight: 700 },
+    { key: 'montserrat', label: 'Montserrat', weight: 700, file: 'montserrat-700' },
+    { key: 'poppins', label: 'Poppins', weight: 600, file: 'poppins-600' },
+    { key: 'bebas', label: 'Bebas Neue', weight: 400, file: 'bebas-neue-400' },
+    { key: 'anton', label: 'Anton', weight: 400, file: 'anton-400' },
+    { key: 'oswald', label: 'Oswald', weight: 600, file: 'oswald-600' },
+    { key: 'avenir', label: 'Avenir', family: '"Avenir Next", Avenir, sans-serif', weight: 700 },
+    { key: 'futura', label: 'Futura', family: 'Futura, "Trebuchet MS", sans-serif', weight: 700 },
+    { key: 'playfair', label: 'Playfair', weight: 700, file: 'playfair-display-700', name: 'Playfair Display' },
+    { key: 'abril', label: 'Abril Fatface', weight: 400, file: 'abril-fatface-400' },
+    { key: 'didot', label: 'Didot', family: 'Didot, "Bodoni 72", serif', weight: 400 },
+    { key: 'georgia', label: 'Georgia', family: 'Georgia, serif', weight: 400 },
+    { key: 'lobster', label: 'Lobster', weight: 400, file: 'lobster-400' },
+    { key: 'pacifico', label: 'Pacifico', weight: 400, file: 'pacifico-400' },
+    { key: 'dancing', label: 'Dancing Script', weight: 700, file: 'dancing-script-700' },
+    { key: 'snell', label: 'Snell', family: '"Snell Roundhand", "Apple Chancery", cursive', weight: 700 },
+    { key: 'caveat', label: 'Caveat', weight: 700, file: 'caveat-700' },
+    { key: 'marker', label: 'Permanent Marker', weight: 400, file: 'permanent-marker-400' },
+    { key: 'felt', label: 'Marker Felt', family: '"Marker Felt", "Comic Sans MS", cursive', weight: 400 },
+    { key: 'typewriter', label: 'Máquina', family: '"American Typewriter", "Courier New", monospace', weight: 400 },
+  ];
+  {
+    const css = FONTS.filter(f => f.file).map(f => {
+      const name = f.name || f.label;
+      f.family = `"${name}", sans-serif`;
+      return `@font-face{font-family:"${name}";src:url(fonts/${f.file}.woff2) format("woff2");font-weight:${f.weight};font-display:swap}`;
+    }).join('\n');
+    document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+  }
+  const fontOf = key => FONTS.find(f => f.key === key) || FONTS[0];
+  const fontSpec = (f, px) => `${f.weight} ${px}px ${f.family}`;
+  const TEXT_COLORS = ['#ffffff', '#000000', '#ff3ea5', '#00e5ff', '#ffd60a', '#ff453a', '#30d158', '#0a84ff', '#bf5af2', '#8e8e93'];
+  const SIZE_MIN = 2, SIZE_MAX = 40;
+  const textDef = { font: 'helvetica', color: '#ffffff', w: 10, h: 10 };   // lo último elegido, para textos nuevos
+  let textLock = true, textSub = 'font';
+  const plainText = t => ({ text: t.text, font: t.font, color: t.color, x: t.x, y: t.y, w: t.w, h: t.h });
+
+  // El lienzo no carga las fuentes por sí solo: hay que pedirlas antes de dibujar
+  const fontReady = new Map(), fontLoaded = new Set();
+  function ensureFont(key) {
+    if (!fontReady.has(key)) {
+      const f = fontOf(key);
+      fontReady.set(key, (f.user ? Promise.resolve() : document.fonts.load(fontSpec(f, 40), 'Aa'))
+        .catch(() => {}).then(() => { fontLoaded.add(key); }));
+    }
+    return fontReady.get(key);
+  }
+
+  // Dibuja los textos en un lienzo de W×H; en la vista previa guarda además su caja para tocarlos
+  function drawTexts(ctx, W, H, forView) {
+    const S = Math.min(W, H);
+    state.texts.forEach(t => {
+      const f = fontOf(t.font), px = t.h / 100 * S, sx = t.w / t.h;
+      if (!fontLoaded.has(t.font) && forView) ensureFont(t.font).then(scheduleDraw);
+      ctx.save();
+      ctx.font = fontSpec(f, px);
+      ctx.fillStyle = t.color;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const lines = t.text.split('\n'), lh = px * 1.15;
+      const mw = Math.max(px * 0.6, ...lines.map(l => ctx.measureText(l).width));
+      const cx = t.x * W, cy = t.y * H;
+      ctx.translate(cx, cy); ctx.scale(sx, 1);
+      lines.forEach((l, k) => ctx.fillText(l, 0, (k - (lines.length - 1) / 2) * lh));
+      ctx.restore();
+      if (forView) t._box = { x: cx - mw * sx / 2, y: cy - lines.length * lh / 2, w: mw * sx, h: lines.length * lh };
+    });
+  }
+
+  function hitText(pt) {
+    for (let i = state.texts.length - 1; i >= 0; i--) {
+      const b = state.texts[i]._box;
+      if (b && pt.x >= b.x - 12 && pt.x <= b.x + b.w + 12 && pt.y >= b.y - 10 && pt.y <= b.y + b.h + 10) return i;
+    }
+    return -1;
+  }
+
+  // Escala ancho y alto a la vez, sin salirse del rango y sin perder la proporción
+  function scaleText(t, k) {
+    k = clamp(k, SIZE_MIN / Math.min(t.w, t.h), SIZE_MAX / Math.max(t.w, t.h));
+    t.w *= k; t.h *= k;
+    markDirty();
+  }
+
+  // Arrastrar mueve el texto; pellizcar cambia su tamaño
+  function moveText(pt) {
+    const t = state.texts[gesture.text]; if (!t) return;
+    if (pointers.size === 1) {
+      if (!gesture.moved && Math.hypot(pt.x - gesture.start.x, pt.y - gesture.start.y) > 6) {
+        gesture.moved = true;
+        if (state.textSel !== gesture.text) selectText(gesture.text);
+      }
+      if (gesture.moved) {
+        t.x = clamp(t.x + (pt.x - gesture.last.x) / viewW, 0, 1);
+        t.y = clamp(t.y + (pt.y - gesture.last.y) / viewH, 0, 1);
+        markDirty();
+      }
+      gesture.last = pt;
+    } else {
+      const [a, b] = [...pointers.values()];
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      if (gesture.pinch) {
+        scaleText(t, dist / gesture.pinch.dist);
+        t.x = clamp(t.x + (mid.x - gesture.pinch.mid.x) / viewW, 0, 1);
+        t.y = clamp(t.y + (mid.y - gesture.pinch.mid.y) / viewH, 0, 1);
+        renderSizes();
+      }
+      gesture.pinch = { mid, dist };
+    }
+    scheduleDraw();
+  }
+
+  function selectText(i) {
+    state.textSel = i;
+    if (i >= 0) { state.selected = -1; renderGallery(); setTab('text'); }
+    renderText(); scheduleDraw();
+  }
+
+  const curText = () => state.texts[state.textSel];
+  const tInput = $('#tInput');
+
+  function renderText() {
+    const t = curText();
+    if (document.activeElement !== tInput || !t) tInput.value = t ? t.text : '';
+    tInput.disabled = !t;
+    tInput.placeholder = t ? 'Escribe aquí' : 'Pulsa + para añadir un texto';
+    $('#tDel').hidden = !t;
+    const font = t ? t.font : textDef.font, color = t ? t.color : textDef.color;
+    document.querySelectorAll('#fontList .fchip[data-font]').forEach(b => b.classList.toggle('on', b.dataset.font === font));
+    document.querySelectorAll('#colorList .cdot[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === color));
+    const custom = $('#colorList .custom');
+    if (custom) custom.classList.toggle('on', !TEXT_COLORS.includes(color));
+    renderSizes();
+  }
+
+  function renderSizes() {
+    const t = curText() || textDef;
+    const f1 = v => (Math.round(v * 2) / 2).toFixed(1).replace(/\.0$/, '');
+    $('#tW').value = t.w; $('#oW').textContent = f1(t.w);
+    $('#tH').value = t.h; $('#oH').textContent = f1(t.h);
+    const lk = $('#tLock');
+    lk.classList.toggle('on', textLock);
+    lk.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="11" width="14" height="10" rx="2"/><path d="${textLock ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-1.9'}"/></svg>`;
+  }
+
+  function buildFontList() {
+    let html = `<button type="button" class="fchip imp" id="fImport">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Importar</span></button>`;
+    const user = FONTS.filter(f => f.user), rest = FONTS.filter(f => !f.user);
+    for (const f of [...user, ...rest]) {
+      html += `<button type="button" class="fchip" data-font="${f.key}" style="font-family:${f.family.replace(/"/g, '&quot;')};font-weight:${f.weight}">
+        <b>Aa</b><span>${escapeHTML(f.label)}</span>${f.user ? `<i class="x" data-del="${f.key}">×</i>` : ''}</button>`;
+    }
+    $('#fontList').innerHTML = html;
+    renderText();
+  }
+  const escapeHTML = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function buildColorList() {
+    $('#colorList').innerHTML = TEXT_COLORS.map(c =>
+      `<button type="button" class="cdot" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('') +
+      `<label class="cdot custom" aria-label="Otro color"><input type="color" id="tColor" value="#ff9f0a"></label>`;
+  }
+
+  // Cambia una propiedad del texto seleccionado (y la recuerda para los siguientes)
+  function setTextProp(k, v) {
+    textDef[k] = v;
+    const t = curText();
+    if (t) { t[k] = v; markDirty(); }
+    renderText(); scheduleDraw();
+  }
+
+  $('#tAdd').addEventListener('click', () => {
+    if (!state.photos.length) { toast('Añade fotos primero'); return; }
+    const n = state.texts.length;
+    state.texts.push({ text: 'Texto', font: textDef.font, color: textDef.color, w: textDef.w, h: textDef.h,
+      x: 0.5, y: clamp(0.5 + (n % 5) * 0.08, 0, 1) });
+    markDirty();
+    selectText(state.texts.length - 1);
+    tInput.focus(); tInput.select();
+  });
+  $('#tDel').addEventListener('click', () => {
+    if (state.textSel < 0) return;
+    state.texts.splice(state.textSel, 1);
+    markDirty();
+    selectText(-1);
+  });
+  tInput.addEventListener('input', () => {
+    const t = curText(); if (!t) return;
+    t.text = tInput.value;
+    markDirty(); scheduleDraw();
+  });
+  tInput.addEventListener('keydown', e => { if (e.key === 'Enter') tInput.blur(); });
+
+  $('#tSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    textSub = b.dataset.sub;
+    document.querySelectorAll('#tSeg button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tsub').forEach(x => x.hidden = x.dataset.sub !== textSub);
+  });
+
+  $('#fontList').addEventListener('click', async e => {
+    const del = e.target.closest('[data-del]');
+    if (del) { e.stopPropagation(); deleteUserFont(del.dataset.del); return; }
+    const b = e.target.closest('.fchip'); if (!b) return;
+    if (b.id === 'fImport') { $('#pickFont').click(); return; }
+    setTextProp('font', b.dataset.font);
+    await ensureFont(b.dataset.font);
+    scheduleDraw();
+  });
+
+  $('#colorList').addEventListener('click', e => {
+    const b = e.target.closest('.cdot[data-color]'); if (b) setTextProp('color', b.dataset.color);
+  });
+  $('#colorList').addEventListener('input', e => { if (e.target.id === 'tColor') setTextProp('color', e.target.value); });
+
+  // Ancho y alto: con el candado cerrado se mueven juntos, abierto cada uno por su lado
+  function onSize(k, other, v) {
+    const t = curText() || textDef;
+    if (textLock) {
+      const r = clamp(v / t[k], SIZE_MIN / t[other], SIZE_MAX / t[other]);
+      t[other] *= r; t[k] *= r;
+    } else t[k] = v;
+    if (t !== textDef) { textDef.w = t.w; textDef.h = t.h; markDirty(); }
+    renderSizes(); scheduleDraw();
+  }
+  $('#tW').addEventListener('input', e => onSize('w', 'h', +e.target.value));
+  $('#tH').addEventListener('input', e => onSize('h', 'w', +e.target.value));
+  $('#tLock').addEventListener('click', () => { textLock = !textLock; renderSizes(); });
+
+  // ---------- Fuentes importadas (se guardan en el dispositivo) ----------
+  async function addUserFont(rec) {
+    const family = 'SCU-' + rec.id.replace(/[^a-z0-9]/gi, '');
+    const face = new FontFace(family, await rec.blob.arrayBuffer());
+    await face.load();
+    document.fonts.add(face);
+    const f = { key: 'u:' + rec.id, label: rec.name, family: `"${family}", sans-serif`, weight: 400, user: true, face, id: rec.id };
+    FONTS.unshift(f);
+    fontLoaded.add(f.key);
+    return f;
+  }
+
+  async function loadUserFonts() {
+    try {
+      const recs = (await db.fonts()).sort((a, b) => a.created - b.created);
+      for (const rec of recs) { try { await addUserFont(rec); } catch (e) { console.error(e); } }
+      if (recs.length) { buildFontList(); scheduleDraw(); }
+    } catch (e) { console.error(e); }
+  }
+
+  $('#pickFont').addEventListener('change', async () => {
+    const file = $('#pickFont').files[0]; $('#pickFont').value = '';
+    if (!file) return;
+    const rec = { id: newId(), name: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Fuente',
+      blob: new Blob([await file.arrayBuffer()], { type: file.type || 'font/ttf' }), created: Date.now() };
+    let f;
+    try { f = await addUserFont(rec); }
+    catch (e) { console.error(e); toast('Ese archivo no es una fuente válida'); return; }
+    try { await db.putFont(rec); }
+    catch (e) { console.error(e); toast('No se pudo guardar la fuente; solo estará disponible ahora'); }
+    buildFontList();
+    setTextProp('font', f.key);
+    $('#fontList').scrollLeft = 0;
+  });
+
+  async function deleteUserFont(key) {
+    const f = FONTS.find(x => x.key === key); if (!f) return;
+    if (!confirm(`¿Borrar la fuente «${f.label}»? Los textos que la usen pasarán a Helvetica.`)) return;
+    try { await db.removeFont(f.id); } catch (e) { console.error(e); }
+    try { document.fonts.delete(f.face); } catch (e) {}
+    FONTS.splice(FONTS.indexOf(f), 1);
+    fontReady.delete(key); fontLoaded.delete(key);
+    if (textDef.font === key) textDef.font = 'helvetica';
+    buildFontList(); scheduleDraw();
+  }
 
   // ---------- Exportar ----------
   const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -901,6 +1270,10 @@
         if (url) { URL.revokeObjectURL(url); src.src = ''; }
         await nextFrame();
       }
+      if (state.texts.length) {
+        await Promise.all(state.texts.map(t => ensureFont(t.font)));
+        drawTexts(ctx, W, H);
+      }
 
       const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 1.0));
       if (!blob) throw new Error('toBlob devolvió null');
@@ -944,10 +1317,12 @@
   const db = (() => {
     let dbp = null;
     const open = () => dbp || (dbp = new Promise((res, rej) => {
-      const r = indexedDB.open('supercollage', 1);
+      const r = indexedDB.open('supercollage', 2);
       r.onupgradeneeded = () => {
-        r.result.createObjectStore('collages', { keyPath: 'id' });   // ajustes + encuadres + miniatura
-        r.result.createObjectStore('photos', { keyPath: 'id' });     // fotos originales (Blob)
+        const d = r.result, has = n => d.objectStoreNames.contains(n);
+        if (!has('collages')) d.createObjectStore('collages', { keyPath: 'id' });   // ajustes + encuadres + miniatura
+        if (!has('photos')) d.createObjectStore('photos', { keyPath: 'id' });       // fotos originales (Blob)
+        if (!has('fonts')) d.createObjectStore('fonts', { keyPath: 'id' });         // fuentes importadas (Blob)
       };
       r.onsuccess = () => res(r.result);
       r.onerror = () => { dbp = null; rej(r.error); };
@@ -975,6 +1350,9 @@
       }),
       remove: id => run(['collages'], 'readwrite', s => { s.collages.delete(id); }),
       removePhotos: ids => run(['photos'], 'readwrite', s => { ids.forEach(id => s.photos.delete(id)); }),
+      fonts: () => run(['fonts'], 'readonly', s => s.fonts.getAll()),
+      putFont: rec => run(['fonts'], 'readwrite', s => { s.fonts.put(rec); }),
+      removeFont: id => run(['fonts'], 'readwrite', s => { s.fonts.delete(id); }),
     };
   })();
 
@@ -1005,6 +1383,7 @@
       const p = state.photos[i], sr = srcRect(p, cell, p.src.width, p.src.height);
       ctx.drawImage(p.src, sr.sx, sr.sy, sr.sw, sr.sh, cell.x, cell.y, cell.w, cell.h);
     });
+    drawTexts(ctx, W, H);
     return new Promise(res => c.toBlob(b => { c.width = c.height = 0; res(b); }, 'image/jpeg', 0.82));
   }
 
@@ -1025,6 +1404,7 @@
         thumb: await collageThumb(),
         settings: Object.fromEntries(SETTINGS.map(k => [k, Array.isArray(state[k]) ? [...state[k]] : state[k]])),
         photos: state.photos.map(p => ({ photoId: p.photoId, cx: p.cx, cy: p.cy, zoom: p.zoom })),
+        texts: state.texts.map(plainText),
       };
       await db.save(rec, fresh.map(p => ({ id: p.photoId, blob: p.file })));
       state.currentId = rec.id;
@@ -1057,6 +1437,7 @@
     state.photos.forEach(freePhoto);
     state.photos = [];
     state.selected = -1;
+    state.texts = []; state.textSel = -1;
     state.currentId = null;
     state.dirty = false;
     updateSaveBtn();
@@ -1083,6 +1464,8 @@
       state.photos.forEach(freePhoto);
       state.photos = photos;
       for (const k of SETTINGS) if (rec.settings[k] !== undefined) state[k] = rec.settings[k];
+      state.texts = (rec.texts || []).map(plainText);
+      state.textSel = -1;
       state.selected = -1;
       state.currentId = rec.id;
       state.dirty = missing > 0;
@@ -1203,10 +1586,11 @@
   // ---------- Inicio ----------
   function refreshAll() {
     if (state.selected >= state.photos.length) state.selected = -1;
-    renderGallery(); renderDesign(); scheduleDraw();
+    renderGallery(); renderDesign(); renderText(); scheduleDraw();
   }
 
   renderColor(); renderAspect(); renderGallery(); renderDesign();
+  buildFontList(); buildColorList(); renderText(); loadUserFonts();
   new ResizeObserver(fitView).observe($('#stage'));
   fitView();
   showHome('main');
