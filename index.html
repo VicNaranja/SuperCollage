@@ -1644,7 +1644,11 @@
     const v = full + 'px';
     if (document.documentElement.style.getPropertyValue('--appH') !== v) document.documentElement.style.setProperty('--appH', v);
   }
+  // iOS ajusta el alto de la ventana después de arrancar: se vuelve a mirar en cada cambio de tamaño.
+  // Una vez activado no se desactiva y su valor no depende de la ventana, así que no hay realimentación.
   fixFullHeight();
+  [300, 1000].forEach(ms => setTimeout(() => { fixFullHeight(); showDiag(); }, ms));
+  addEventListener('resize', () => { fixFullHeight(); showDiag(); });
   addEventListener('orientationchange', () => setTimeout(fixFullHeight, 300));
 
   // Provisional: muestra en la pantalla inicial lo que ve la app (sin alert ni bucles)
@@ -1652,13 +1656,12 @@
     const de = document.documentElement, b = document.body.getBoundingClientRect();
     const meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content;
     $('#diag').textContent =
-      `v7 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · barra ${meta}\n` +
+      `v8 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · barra ${meta}\n` +
       `ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height}\n` +
       `zona sup ${getComputedStyle($('#satProbe')).paddingTop} · cuerpo ${Math.round(b.top)}–${Math.round(b.bottom)} · ` +
       `${de.classList.contains('fullh') ? 'ajuste ' + de.style.getPropertyValue('--appH') : 'sin ajuste'}`;
   }
   showDiag();
-  setTimeout(showDiag, 1000);
 
   renderColor(); renderAspect(); renderGallery(); renderDesign();
   buildFontList(); buildColorList(); renderText(); loadUserFonts();
