@@ -34,14 +34,15 @@
   /* calc(100% + zona segura superior): la pantalla entera en el caso del fallo; si la app no va bajo la barra,
      la zona es 0 y no cambia nada. Comprobado en iPhone (iOS 26) */
   html.ios-app{min-height:min(100lvh, calc(100% + env(safe-area-inset-top)))}
-  body{position:fixed;inset:0;display:flex;flex-direction:column;
-    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  /* El editor va en su propia capa fija con fondo sólido, como la pantalla inicial: en el iPhone (iOS 26) así la
+     parte de arriba no se difumina (comprobado: en «Abrir collage», con esta estructura, se ve nítida) */
+  #app{position:fixed;inset:0;z-index:1;overflow:hidden;display:flex;flex-direction:column;background-color:var(--bg)}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
   button:disabled{opacity:.35;cursor:default}
 
   /* Cabecera */
-  /* Fija y opaca: así iOS tiñe la barra de estado de su color en vez de difuminar lo que hay debajo */
-  header{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;
+  header{background:var(--bg);display:flex;align-items:center;justify-content:space-between;
     padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
   .brand{display:flex;align-items:center;gap:2px;font-weight:650;font-size:17px;letter-spacing:.01em;margin-left:-6px}
   .brand svg{width:22px;height:22px;color:var(--muted)}
@@ -248,6 +249,7 @@
 </head>
 <body>
 
+<div id="app">
 <header>
   <button type="button" class="brand" id="homeBtn" aria-label="Volver al inicio">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
@@ -353,6 +355,7 @@
     Aspecto
   </button>
 </nav>
+</div>
 
 <input id="pickMany" type="file" accept="image/*" multiple hidden>
 <input id="pickOne" type="file" accept="image/*" hidden>
