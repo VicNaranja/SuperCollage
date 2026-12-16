@@ -1,14 +1,46 @@
 # SuperCollage
 
-Web app para hacer collages de fotos desde el móvil (pensada para iPhone/Safari).
+Web app para hacer collages de fotos desde el móvil, pensada para iPhone y Safari. Funciona sin conexión y las fotos no salen del dispositivo.
 
-- **Galería**: elegir hasta 7 fotos, cambiarlas, reordenarlas o quitarlas.
+**Pruébala:** [supercollage.vercel.app](https://supercollage.vercel.app)
+
+<p>
+  <img src="docs/capturas/1-inicio.jpg" width="180" alt="Pantalla inicial">
+  <img src="docs/capturas/2-editor.jpg" width="180" alt="Editor con cuatro fotos en rejilla">
+  <img src="docs/capturas/3-texto.jpg" width="180" alt="Texto sobre el collage">
+  <img src="docs/capturas/4-bordes.jpg" width="180" alt="Bordes negros con borde inferior ancho">
+  <img src="docs/capturas/5-exportar.jpg" width="180" alt="Collage exportado">
+</p>
+
+## Qué se puede hacer
+
+- **Galería**: elegir hasta 7 fotos, cambiarlas, reordenarlas o quitarlas. Al elegirlas, el collage aparece al momento y cada foto se coloca en su sitio cuando está lista.
+- **Encuadre**: arrastrar cada foto para encuadrarla y pellizcar para hacer zoom.
 - **Diseño**: fotos en fila (horizontal), en columna (vertical) o en rejilla.
 - **Bordes**: borde exterior, interior e inferior, en blanco o negro.
-- **Aspecto**: 1:1, 4:5, 3:4, 2:3, 9:16, 9:19.5, en vertical u horizontal.
-- **Texto**: varios textos por collage, con 20 fuentes (del sistema y de Google Fonts), color y tamaño. El ancho y el alto se cambian a la vez (candado cerrado) o por separado. Se arrastran por el collage y se pellizcan para cambiar el tamaño. También se pueden importar fuentes propias (.ttf, .otf, .woff), que quedan guardadas en el dispositivo.
-- Arrastra cada foto para encuadrarla y pellizca para hacer zoom.
-- **Exportar**: JPG a calidad máxima, 4096 px en el lado largo.
-- **Guardar y abrir**: pantalla inicial con «Nuevo collage» y «Abrir collage». Los collages se guardan en el propio dispositivo (IndexedDB) con sus fotos originales, para volver a editarlos o exportarlos.
+- **Aspecto**: 1:1, 4:5, 3:4, 2:3, 9:16 y 9:19.5, en vertical u horizontal.
+- **Texto**: varios textos por collage. Se arrastran por el collage y se pellizcan para cambiar el tamaño.
+  - 20 fuentes: 8 del sistema y 12 de Google Fonts incluidas en el proyecto.
+  - Importar fuentes propias (.ttf, .otf, .woff), que quedan guardadas en el dispositivo.
+  - Colores predefinidos o cualquier color.
+  - Tamaño con ancho y alto: con el candado cerrado cambian juntos; abierto, por separado (la letra se estira o se estrecha).
+  - Espaciado entre letras.
+- **Exportar**: JPG a calidad máxima, de 4096 px en el lado largo, para guardarlo en Fotos o descargarlo.
+- **Guardar y abrir**: los collages se guardan en el propio dispositivo (IndexedDB) con sus fotos originales, para volver a editarlos o exportarlos más tarde.
 
-Es un `index.html` estático, sin dependencias ni compilación. La carpeta `fonts/` lleva las fuentes de Google Fonts (licencia SIL Open Font License), para que funcionen sin conexión. Las fotos no salen del dispositivo.
+## Instalarla en el iPhone
+
+1. Abre [supercollage.vercel.app](https://supercollage.vercel.app) en Safari.
+2. Pulsa **Compartir → Añadir a pantalla de inicio**.
+3. Ábrela desde el icono: se ve a pantalla completa, como una app.
+
+> **Nota:** iOS guarda algunos ajustes de la web, como el estilo de la barra de estado, en el momento de crear el icono. Si después de una actualización la parte de arriba o de abajo se ve mal, borra el icono y vuelve a añadirlo.
+
+## Cómo está hecha
+
+- Es un único `index.html` estático, sin dependencias ni compilación. Se publica en Vercel desde la rama `main`.
+- Las fotos se reducen para la vista previa con `createImageBitmap`, fuera del hilo principal. Al exportar se usan las originales.
+- La carpeta `fonts/` lleva las fuentes de Google Fonts (licencia [SIL Open Font License](https://openfontlicense.org)), para que funcionen sin conexión.
+- En la app de pantalla de inicio de iOS 26 se corrige un fallo de WebKit ([bug 301108](https://bugs.webkit.org/show_bug.cgi?id=301108)) que dejaba un hueco en la parte de abajo.
+
+Las fotos de las capturas son ilustraciones generadas para este README.
