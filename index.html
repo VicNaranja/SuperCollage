@@ -154,8 +154,11 @@
   .lock.on{color:var(--accent)}
 
   /* Menú inferior */
-  nav{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-  nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;
+  /* Los botones bajan casi hasta el borde: del margen seguro inferior (~34 pt) solo se dejan 14 pt para la barra
+     de inicio, y ese margen va dentro del botón para que también responda al tocarlo */
+  nav{display:flex;background:var(--panel);border-top:1px solid var(--line)}
+  nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:8px 0 max(6px, calc(env(safe-area-inset-bottom) - 20px));
     color:var(--muted);font-size:11px}
   nav button svg{width:24px;height:24px}
   nav button.on{color:var(--accent)}
