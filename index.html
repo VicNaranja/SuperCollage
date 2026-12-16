@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="SuperCollage">
 <meta name="theme-color" content="#0f0f11">
 <title>SuperCollage</title>
@@ -35,9 +34,9 @@
   /* calc(100% + zona segura superior): 956 en el caso del fallo; si la app no va bajo la barra, la zona es 0
      y no cambia nada */
   html.ios-app{min-height:min(100lvh, calc(100% + env(safe-area-inset-top)))}
-  /* iOS 26 difumina la parte de arriba de la app de inicio (barra de estado + ~40 pt) salvo que encuentre en el
-     borde superior un elemento fijo, a todo lo ancho, de más de 10 px y con color de fondo sólido. Esta franja
-     cumple esas reglas sin pintarse (background-clip:text sin texto) ni recibir toques */
+  /* Sin la etiqueta de barra translúcida, la app de inicio empieza bajo la barra de estado e iOS la rellena con el
+     color de un elemento fijo, a todo lo ancho, de más de 10 px y con fondo sólido en el borde superior (si no, la
+     difumina). Esta franja cumple esas reglas sin pintarse (background-clip:text sin texto) ni recibir toques */
   #edgeStrip{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;
     background-color:#0f0f11;-webkit-background-clip:text;background-clip:text}
   body{position:fixed;inset:0;display:flex;flex-direction:column;
@@ -1647,9 +1646,9 @@
   }
   function showDiag() {
     const de = document.documentElement, b = document.body.getBoundingClientRect();
-    const meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content;
+    const m = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'), meta = m ? m.content : 'sin etiqueta';
     $('#diag').textContent =
-      `v11 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
+      `v12 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
       `vh ${unitPx('vh')} · lvh ${unitPx('lvh')} · dvh ${unitPx('dvh')} · html ${Math.round(de.getBoundingClientRect().height)}\n` +
       `ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height}\n` +
       `zona sup ${getComputedStyle($('#satProbe')).paddingTop} · cuerpo ${Math.round(b.top)}–${Math.round(b.bottom)} · ` +
