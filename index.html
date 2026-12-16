@@ -1637,8 +1637,15 @@
     const logo = $('.logo');
     logo.addEventListener('pointerdown', () => { t = setTimeout(() => {
       const st = getComputedStyle($('#satProbe'));
+      const unit = u => { const d = document.createElement('div'); d.style.cssText = `position:absolute;height:100${u};width:0`;
+        document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; };
+      const vv = window.visualViewport;
       alert(`ventana ${innerWidth}×${innerHeight}\npantalla ${screen.width}×${screen.height}\n` +
-        `app de inicio: ${!!navigator.standalone}\nzona segura arriba ${st.paddingTop}, abajo ${st.paddingBottom}\n` +
+        `visual ${vv ? Math.round(vv.height) + ' desde ' + Math.round(vv.offsetTop) : '-'} · html ${document.documentElement.clientHeight}\n` +
+        `vh ${unit('vh')} · svh ${unit('svh')} · lvh ${unit('lvh')} · dvh ${unit('dvh')}\n` +
+        `cuerpo ${Math.round(document.body.getBoundingClientRect().top)}–${Math.round(document.body.getBoundingClientRect().bottom)}\n` +
+        `app de inicio: ${!!navigator.standalone} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'navegador'}\n` +
+        `zona segura arriba ${st.paddingTop}, abajo ${st.paddingBottom}\n` +
         `ajuste inferior: ${getComputedStyle(document.documentElement).getPropertyValue('--gap') || '0px'}`);
     }, 700); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => logo.addEventListener(ev, () => clearTimeout(t)));
