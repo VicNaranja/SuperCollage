@@ -27,7 +27,13 @@
   /* Cabecera */
   header{display:flex;align-items:center;justify-content:space-between;
     padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
-  .brand{font-weight:650;font-size:17px;letter-spacing:.01em}
+  .brand{display:flex;align-items:center;gap:2px;font-weight:650;font-size:17px;letter-spacing:.01em;margin-left:-6px}
+  .brand svg{width:22px;height:22px;color:var(--muted)}
+  .hbtns{display:flex;align-items:center;gap:8px}
+  #saveBtn{position:relative;padding:7px 13px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);font-weight:650}
+  #saveBtn.dirty::after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+  @media (max-width:380px){ #exportBtn svg{display:none} .brand{font-size:16px} }
   #exportBtn{display:flex;align-items:center;gap:6px;background:var(--accent);color:var(--accent-ink);
     font-weight:650;padding:8px 14px;border-radius:999px;box-shadow:var(--glow)}
   #exportBtn svg{width:18px;height:18px}
@@ -113,16 +119,79 @@
     background:#2b2b31;color:var(--text);padding:9px 16px;border-radius:999px;font-size:14px;z-index:20;
     opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
   #toast.show{opacity:1}
+
+  /* Pantalla inicial */
+  #home{position:fixed;inset:0;z-index:5;overflow:hidden;
+    background:
+      radial-gradient(120% 55% at 50% -12%, rgba(255,62,165,.30), transparent 62%),
+      radial-gradient(90% 40% at 50% 112%, rgba(0,229,255,.12), transparent 70%),
+      linear-gradient(rgba(0,229,255,.045) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, rgba(0,229,255,.045) 1px, transparent 1px) 0 0/28px 28px,
+      var(--bg)}
+  .home-view{position:absolute;inset:0;display:flex;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 22px)}
+  #homeMain{align-items:center;justify-content:center;text-align:center}
+  .hero{position:relative;width:210px;height:210px;margin-bottom:26px}
+  .hero-card{position:absolute;inset:18px;background:#fff;padding:7px;display:grid;gap:6px;border-radius:4px;
+    grid-template:"a b" 1fr "a c" 1fr "d d" 1.15fr / 1.25fr 1fr;
+    box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 34px rgba(255,62,165,.35);
+    transform:rotate(-7deg);animation:float 6s ease-in-out infinite}
+  .hero-card.back{background:#1d1d24;transform:rotate(9deg) translate(16px,6px);opacity:.75;animation:none;
+    box-shadow:0 0 30px rgba(0,229,255,.18)}
+  .hero-card.back i{opacity:.45}
+  .hero-card i{display:block;border-radius:2px}
+  @keyframes float{50%{transform:rotate(-4deg) translateY(-7px)}}
+  @media (prefers-reduced-motion:reduce){.hero-card{animation:none}}
+  .logo{margin:0;font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1.05;
+    background:linear-gradient(90deg,#00e5ff,#ff3ea5);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 16px rgba(255,62,165,.35))}
+  .tag{margin:10px 0 34px;color:var(--muted);font-size:16px}
+  .home-actions{width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
+  .big{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;border-radius:16px;text-align:left;
+    background:rgba(36,36,42,.85);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .big .ic{flex:0 0 44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#33333b}
+  .big .ic svg{width:24px;height:24px}
+  .big b{display:block;font-size:17px;font-weight:650}
+  .big small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+  .big.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:var(--glow)}
+  .big.primary .ic{background:rgba(13,11,30,.14)}
+  .big.primary small{color:rgba(13,11,30,.7)}
+  .big .chev{margin-left:auto;width:20px;height:20px;opacity:.5}
+
+  /* Abrir collage */
+  #homeOpen{padding-left:16px;padding-right:16px}
+  .open-head{display:flex;align-items:center;gap:6px;margin-bottom:16px}
+  .open-head button{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--panel2)}
+  .open-head button svg{width:22px;height:22px}
+  .open-head h2{margin:0 0 0 6px;font-size:22px;font-weight:700}
+  .saved-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start;
+    padding-bottom:10px;-webkit-overflow-scrolling:touch}
+  .saved{position:relative;display:flex;flex-direction:column;gap:7px;text-align:left}
+  .saved .thumb{aspect-ratio:1;border-radius:14px;background:rgba(36,36,42,.9);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .saved .thumb img{max-width:84%;max-height:84%;display:block;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  .saved.cur .thumb{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--glow)}
+  .saved .when{font-size:13px;color:var(--muted);padding-left:2px}
+  .saved .del{position:absolute;top:7px;right:7px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);
+    display:flex;align-items:center;justify-content:center;color:#fff}
+  .saved .del svg{width:16px;height:16px}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 20px;line-height:1.5}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">SuperCollage</div>
+  <button type="button" class="brand" id="homeBtn" aria-label="Volver al inicio">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    SuperCollage
+  </button>
+  <div class="hbtns">
+  <button id="saveBtn" type="button">Guardar</button>
   <button id="exportBtn" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
     Exportar
   </button>
+  </div>
 </header>
 
 <div id="stage"><canvas id="view"></canvas></div>
@@ -187,7 +256,7 @@
 <input id="pickOne" type="file" accept="image/*" hidden>
 
 <div class="overlay" id="busy" hidden>
-  <div class="busy-box"><div class="spinner"></div><div>Generando collage…</div></div>
+  <div class="busy-box"><div class="spinner"></div><div id="busyText">Generando collage…</div></div>
 </div>
 
 <div class="overlay" id="result" hidden>
@@ -198,6 +267,49 @@
     <a class="secondary" id="downloadLink" download>Descargar archivo</a>
     <button type="button" class="secondary" id="closeResult">Cerrar</button>
     <p class="info">Si no funciona: mantén pulsada la imagen → «Guardar en Fotos».</p>
+  </div>
+</div>
+
+<div id="home">
+  <div class="home-view" id="homeMain">
+    <div class="hero" aria-hidden="true">
+      <div class="hero-card back">
+        <i style="grid-area:a;background:#00e5ff"></i><i style="grid-area:b;background:#b388ff"></i>
+        <i style="grid-area:c;background:#ff3ea5"></i><i style="grid-area:d;background:#36f9c5"></i>
+      </div>
+      <div class="hero-card">
+        <i style="grid-area:a;background:linear-gradient(160deg,#00e5ff,#7c4dff)"></i>
+        <i style="grid-area:b;background:linear-gradient(135deg,#ff3ea5,#ff8a3d)"></i>
+        <i style="grid-area:c;background:linear-gradient(135deg,#b388ff,#ff3ea5)"></i>
+        <i style="grid-area:d;background:linear-gradient(120deg,#ffc94d,#ff5c7a 60%,#ff3ea5)"></i>
+      </div>
+    </div>
+    <h1 class="logo">SuperCollage</h1>
+    <p class="tag">Tus fotos, en un solo marco.</p>
+    <div class="home-actions">
+      <button type="button" class="big primary" id="hNew">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span><b>Nuevo collage</b><small>Elige fotos de tu galería</small></span>
+      </button>
+      <button type="button" class="big" id="hOpen">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></span>
+        <span><b>Abrir collage</b><small id="hOpenSub">Tus collages guardados</small></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button type="button" class="big" id="hContinue" hidden>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span>
+        <span><b>Seguir editando</b><small id="hContinueSub"></small></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="home-view" id="homeOpen" hidden>
+    <div class="open-head">
+      <button type="button" id="hBack" aria-label="Atrás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2>Abrir collage</h2>
+    </div>
+    <div class="saved-grid" id="savedGrid"></div>
   </div>
 </div>
 
@@ -224,7 +336,20 @@
     orient: 'v',     // 'v' | 'h'
     outer: 0, inner: 0, bottom: 0,   // % del lado corto del collage
     color: '#ffffff',
+    currentId: null, // id del collage guardado que está abierto (null = sin guardar)
+    dirty: false,    // hay cambios sin guardar
   };
+  // Ajustes que se guardan con cada collage
+  const SETTINGS = ['layout', 'aspect', 'orient', 'outer', 'inner', 'bottom', 'color'];
+
+  function markDirty() {
+    if (state.dirty) return;
+    state.dirty = true;
+    updateSaveBtn();
+  }
+  function updateSaveBtn() {
+    document.querySelector('#saveBtn').classList.toggle('dirty', state.dirty && state.photos.length > 0);
+  }
 
   const $ = s => document.querySelector(s);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -375,7 +500,7 @@
     let skipped = 0, failed = 0;
     for (const f of files) {
       if (state.photos.length >= MAX_PHOTOS) { skipped++; continue; }
-      try { state.photos.push(await makePhoto(f)); }
+      try { state.photos.push(await makePhoto(f)); markDirty(); }
       catch (e) { failed++; console.error(e); }
       refreshAll();
     }
@@ -401,6 +526,7 @@
       const p = await makePhoto(f);
       freePhoto(state.photos[i]);
       state.photos[i] = p;
+      markDirty();
       refreshAll();
     } catch (e) { toast('No se pudo abrir la foto'); }
   });
@@ -458,6 +584,7 @@
       case 'right': if (i < ph.length - 1) { [ph[i + 1], ph[i]] = [ph[i], ph[i + 1]]; state.selected = i + 1; } break;
       case 'remove': freePhoto(ph[i]); ph.splice(i, 1); state.selected = -1; break;
     }
+    markDirty();
     refreshAll();
   });
 
@@ -493,6 +620,7 @@
   $('#layouts').addEventListener('click', e => {
     const b = e.target.closest('[data-layout]'); if (!b) return;
     state.layout = b.dataset.layout;
+    markDirty();
     renderDesign(); scheduleDraw();
   });
 
@@ -504,6 +632,7 @@
     r.value = state[key]; o.textContent = fmt(state[key]);
     r.addEventListener('input', () => {
       state[key] = +r.value; o.textContent = fmt(state[key]);
+      markDirty();
       scheduleDraw(); renderDesign();
     });
   });
@@ -513,6 +642,7 @@
   $('#colorSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     state.color = b.dataset.color;
+    markDirty();
     renderColor(); renderDesign(); scheduleDraw();
   });
 
@@ -531,11 +661,13 @@
   $('#orientSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     state.orient = b.dataset.orient;
+    markDirty();
     renderAspect(); renderDesign(); fitView();
   });
   $('#chips').addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
     state.aspect = ASPECTS[+b.dataset.i];
+    markDirty();
     renderAspect(); renderDesign(); fitView();
   });
 
@@ -565,6 +697,7 @@
     p.cy = (imgY - (to.y - my) / s2) / ih;
     const r2 = srcRect(p, c, iw, ih);   // guardar ya limitado a los bordes de la foto
     p.cx = r2.cx / iw; p.cy = r2.cy / ih;
+    markDirty();
   }
 
   view.addEventListener('pointerdown', e => {
@@ -639,7 +772,7 @@
   async function exportCollage() {
     const n = state.photos.length;
     if (!n) { toast('Añade fotos primero'); return; }
-    $('#busy').hidden = false;
+    busy('Generando collage…');
     await nextFrame();
     let canvas;
     try {
@@ -683,7 +816,7 @@
       toast('No se pudo exportar el collage');
     } finally {
       if (canvas) { canvas.width = 0; canvas.height = 0; }   // liberar memoria en iOS
-      $('#busy').hidden = true;
+      busy(false);
     }
   }
 
@@ -713,6 +846,254 @@
   $('#closeResult').addEventListener('click', () => { $('#result').hidden = true; });
   $('#exportBtn').addEventListener('click', exportCollage);
 
+  // ---------- Collages guardados (IndexedDB, en el propio dispositivo) ----------
+  const db = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('supercollage', 1);
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore('collages', { keyPath: 'id' });   // ajustes + encuadres + miniatura
+        r.result.createObjectStore('photos', { keyPath: 'id' });     // fotos originales (Blob)
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => { dbp = null; rej(r.error); };
+    }));
+    // fn lanza las peticiones de forma síncrona; se resuelve con el resultado de la petición que devuelva
+    async function run(names, mode, fn) {
+      const d = await open();
+      return new Promise((res, rej) => {
+        const t = d.transaction(names, mode);
+        const req = fn(Object.fromEntries(names.map(n => [n, t.objectStore(n)])));
+        t.oncomplete = () => res(req ? req.result : undefined);
+        t.onerror = () => rej(t.error);
+        t.onabort = () => rej(t.error || new Error('Transacción cancelada'));
+      });
+    }
+    return {
+      list: () => run(['collages'], 'readonly', s => s.collages.getAll()),
+      count: () => run(['collages'], 'readonly', s => s.collages.count()),
+      get: id => run(['collages'], 'readonly', s => s.collages.get(id)),
+      photo: id => run(['photos'], 'readonly', s => s.photos.get(id)),
+      photoKeys: () => run(['photos'], 'readonly', s => s.photos.getAllKeys()),
+      save: (rec, newPhotos) => run(['collages', 'photos'], 'readwrite', s => {
+        newPhotos.forEach(p => s.photos.put(p));
+        s.collages.put(rec);
+      }),
+      remove: id => run(['collages'], 'readwrite', s => { s.collages.delete(id); }),
+      removePhotos: ids => run(['photos'], 'readwrite', s => { ids.forEach(id => s.photos.delete(id)); }),
+    };
+  })();
+
+  const newId = () => (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+  // Borra las fotos guardadas que ya no usa ningún collage
+  async function gcPhotos() {
+    try {
+      const [all, keys] = await Promise.all([db.list(), db.photoKeys()]);
+      const used = new Set(all.flatMap(c => c.photos.map(p => p.photoId)));
+      const unused = keys.filter(k => !used.has(k));
+      if (unused.length) await db.removePhotos(unused);
+    } catch (e) { console.error(e); }
+  }
+
+  function collageThumb() {
+    const r = ratio(), L = 400;
+    const W = r >= 1 ? L : Math.round(L * r), H = r >= 1 ? Math.round(L / r) : L;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = state.color;
+    ctx.fillRect(0, 0, W, H);
+    computeCells(state.photos.length, effLayout(), W, H).forEach((cell, i) => {
+      const p = state.photos[i], sr = srcRect(p, cell, p.src.width, p.src.height);
+      ctx.drawImage(p.src, sr.sx, sr.sy, sr.sw, sr.sh, cell.x, cell.y, cell.w, cell.h);
+    });
+    return new Promise(res => c.toBlob(b => { c.width = c.height = 0; res(b); }, 'image/jpeg', 0.82));
+  }
+
+  async function saveCollage() {
+    if (!state.photos.length) { toast('Añade fotos primero'); return; }
+    if (state.currentId && !state.dirty) { toast('Ya está guardado'); return; }
+    busy('Guardando…');
+    const fresh = state.photos.filter(p => !p.photoId);
+    try {
+      fresh.forEach(p => { p.photoId = newId(); });
+      const prev = state.currentId ? await db.get(state.currentId) : null;
+      const now = Date.now();
+      const rec = {
+        id: state.currentId || newId(),
+        created: prev ? prev.created : now,
+        updated: now,
+        thumb: await collageThumb(),
+        settings: Object.fromEntries(SETTINGS.map(k => [k, Array.isArray(state[k]) ? [...state[k]] : state[k]])),
+        photos: state.photos.map(p => ({ photoId: p.photoId, cx: p.cx, cy: p.cy, zoom: p.zoom })),
+      };
+      await db.save(rec, fresh.map(p => ({ id: p.photoId, blob: p.file })));
+      state.currentId = rec.id;
+      state.dirty = false;
+      updateSaveBtn();
+      toast(prev ? 'Collage actualizado' : 'Collage guardado');
+      // Pedir que el navegador no borre estos datos por falta de espacio
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      gcPhotos();
+    } catch (e) {
+      console.error(e);
+      fresh.forEach(p => { delete p.photoId; });
+      toast(e && e.name === 'QuotaExceededError' ? 'No queda espacio para guardar' : 'No se pudo guardar el collage');
+    } finally {
+      busy(false);
+    }
+  }
+
+  function confirmDiscard() {
+    return !(state.dirty && state.photos.length) ||
+      confirm('Tienes cambios sin guardar en el collage actual. ¿Descartarlos?');
+  }
+
+  function syncControls() {
+    sliders.forEach(([rid, oid, key]) => { $('#' + rid).value = state[key]; $('#' + oid).textContent = fmt(state[key]); });
+    renderColor(); renderAspect();
+  }
+
+  function clearEditor() {
+    state.photos.forEach(freePhoto);
+    state.photos = [];
+    state.selected = -1;
+    state.currentId = null;
+    state.dirty = false;
+    updateSaveBtn();
+    refreshAll();
+  }
+
+  async function openCollage(id) {
+    if (id === state.currentId) { hideHome(); return; }   // es el que ya está abierto
+    if (!confirmDiscard()) return;
+    busy('Abriendo…');
+    try {
+      const rec = await db.get(id);
+      if (!rec) { toast('Ese collage ya no existe'); renderSavedGrid(); return; }
+      const photos = [];
+      let missing = 0;
+      for (const ph of rec.photos) {
+        const stored = await db.photo(ph.photoId);
+        if (!stored) { missing++; continue; }
+        const p = await makePhoto(stored.blob);
+        Object.assign(p, { photoId: ph.photoId, cx: ph.cx, cy: ph.cy, zoom: ph.zoom });
+        photos.push(p);
+      }
+      state.photos.forEach(freePhoto);
+      state.photos = photos;
+      for (const k of SETTINGS) if (rec.settings[k] !== undefined) state[k] = rec.settings[k];
+      state.selected = -1;
+      state.currentId = rec.id;
+      state.dirty = missing > 0;
+      syncControls(); refreshAll(); updateSaveBtn();
+      setTab('gallery');
+      hideHome();
+      if (missing) toast('Faltan fotos de este collage');
+    } catch (e) {
+      console.error(e);
+      toast('No se pudo abrir el collage');
+    } finally {
+      busy(false);
+    }
+  }
+
+  async function deleteCollage(id) {
+    if (!confirm('¿Borrar este collage guardado? Las fotos de tu galería no se tocan.')) return;
+    try {
+      await db.remove(id);
+      if (state.currentId === id) {
+        // lo que hay en pantalla sigue ahí, pero ya no está guardado
+        state.currentId = null;
+        state.photos.forEach(p => { delete p.photoId; });
+        state.dirty = state.photos.length > 0;
+        updateSaveBtn();
+      }
+      await gcPhotos();
+      renderSavedGrid();
+    } catch (e) {
+      console.error(e);
+      toast('No se pudo borrar');
+    }
+  }
+
+  // ---------- Pantalla inicial ----------
+  const home = $('#home');
+  const fmtDate = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  let savedURLs = [];
+
+  function showHome(view = 'main') {
+    home.hidden = false;
+    $('#homeMain').hidden = view !== 'main';
+    $('#homeOpen').hidden = view !== 'open';
+    if (view === 'open') renderSavedGrid(); else updateHomeMain();
+  }
+  function hideHome() { home.hidden = true; fitView(); }
+
+  async function updateHomeMain() {
+    const n = state.photos.length;
+    $('#hContinue').hidden = n === 0;
+    $('#hContinueSub').textContent = `${n} foto${n === 1 ? '' : 's'}` + (state.dirty ? ' · sin guardar' : ' · guardado');
+    let count = 0;
+    try { count = await db.count(); } catch (e) { console.error(e); }
+    $('#hOpenSub').textContent = count ? `${count} guardado${count === 1 ? '' : 's'}` : 'Aún no hay ninguno guardado';
+  }
+
+  async function renderSavedGrid() {
+    let list = [];
+    try { list = await db.list(); } catch (e) { console.error(e); }
+    list.sort((a, b) => b.updated - a.updated);
+    savedURLs.forEach(u => URL.revokeObjectURL(u));
+    savedURLs = [];
+    const grid = $('#savedGrid');
+    if (!list.length) {
+      grid.innerHTML = '<p class="empty">Aún no tienes collages guardados.<br>Crea uno y pulsa «Guardar».</p>';
+      return;
+    }
+    grid.innerHTML = list.map(c => {
+      const u = URL.createObjectURL(c.thumb);
+      savedURLs.push(u);
+      return `<div class="saved${c.id === state.currentId ? ' cur' : ''}" data-id="${c.id}" role="button" tabindex="0">
+        <div class="thumb"><img src="${u}" alt=""></div>
+        <span class="when">${fmtDate.format(c.updated)}</span>
+        <button type="button" class="del" data-del="${c.id}" aria-label="Borrar collage">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button></div>`;
+    }).join('');
+  }
+
+  $('#savedGrid').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if (del) { deleteCollage(del.dataset.del); return; }
+    const it = e.target.closest('.saved');
+    if (it) openCollage(it.dataset.id);
+  });
+
+  $('#hNew').addEventListener('click', () => {
+    const needsConfirm = state.dirty && state.photos.length;
+    if (!confirmDiscard()) return;
+    clearEditor();
+    setTab('gallery');
+    hideHome();
+    // Abrir directamente el selector de fotos (si no hubo diálogo antes, Safari lo permite)
+    if (!needsConfirm) pickMany.click();
+  });
+  $('#hOpen').addEventListener('click', () => showHome('open'));
+  $('#hContinue').addEventListener('click', hideHome);
+  $('#hBack').addEventListener('click', () => showHome('main'));
+  $('#homeBtn').addEventListener('click', () => showHome('main'));
+  $('#saveBtn').addEventListener('click', saveCollage);
+
+  // ---------- Aviso de trabajo en curso ----------
+  function busy(msg) {
+    if (msg) { $('#busyText').textContent = msg; $('#busy').hidden = false; }
+    else $('#busy').hidden = true;
+  }
+
   // ---------- Aviso breve ----------
   let toastTimer;
   function toast(msg) {
@@ -731,6 +1112,7 @@
   renderColor(); renderAspect(); renderGallery(); renderDesign();
   new ResizeObserver(fitView).observe($('#stage'));
   fitView();
+  showHome('main');
 })();
 </script>
 </body>
