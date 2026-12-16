@@ -57,6 +57,8 @@
   .tile{flex:0 0 72px;height:72px;border-radius:10px;overflow:hidden;position:relative;background:var(--panel2)}
   .tile img{width:100%;height:100%;object-fit:cover;display:block}
   .tile.sel{outline:2.5px solid var(--accent);outline-offset:-2.5px}
+  .tile-spin{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;
+    border:2.5px solid #45454c;border-top-color:var(--accent);animation:spin .8s linear infinite}
   .tile .num{position:absolute;left:5px;top:4px;font-size:11px;font-weight:700;background:rgba(0,0,0,.55);
     border-radius:6px;padding:1px 5px}
   .tile.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -452,11 +454,26 @@
       return;
     }
 
+    let pending = false;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 260);
     state.photos.forEach((p, i) => {
       const c = viewCells[i];
+      if (p.loading) {
+        // hueco que late suavemente mientras la foto se prepara
+        pending = true;
+        const light = state.color === '#ffffff';
+        ctx.fillStyle = light ? `rgba(200,200,208,${0.55 + 0.35 * pulse})` : `rgba(58,58,66,${0.55 + 0.35 * pulse})`;
+        ctx.fillRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2);   // 1 px de aire para distinguir huecos sin bordes
+        const R = Math.min(12, c.w / 5, c.h / 5), a0 = performance.now() / 140;
+        ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+        ctx.strokeStyle = '#ff3ea5';
+        ctx.beginPath(); ctx.arc(c.x + c.w / 2, c.y + c.h / 2, R, a0, a0 + 4.2); ctx.stroke();
+        return;
+      }
       const r = srcRect(p, c, p.src.width, p.src.height);
       ctx.drawImage(p.src, r.sx, r.sy, r.sw, r.sh, c.x, c.y, c.w, c.h);
     });
+    if (pending) scheduleDraw();
 
     const c = viewCells[state.selected];
     if (c) {
@@ -494,21 +511,46 @@
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(url);
+    img.src = '';
     return { file, src: c, thumb: makeThumb(c), cx: 0.5, cy: 0.5, zoom: 1 };
   }
 
   function freePhoto(p) { if (p && p.src) { p.src.width = 0; p.src.height = 0; } }
 
+  const isLoading = () => state.photos.some(p => p.loading);
+
+  // Ejecuta worker(item, índice) sobre todos los elementos, con `limit` a la vez como máximo.
+  // Pocas a la vez: cada foto original decodificada ocupa mucha memoria en el iPhone.
+  async function pool(items, limit, worker) {
+    let next = 0;
+    const runner = async () => { while (next < items.length) { const k = next++; await worker(items[k], k); } };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, runner));
+  }
+
   async function addFiles(files) {
-    let skipped = 0, failed = 0;
-    for (const f of files) {
-      if (state.photos.length >= MAX_PHOTOS) { skipped++; continue; }
-      try { state.photos.push(await makePhoto(f)); markDirty(); }
-      catch (e) { failed++; console.error(e); }
+    const take = files.slice(0, Math.max(0, MAX_PHOTOS - state.photos.length));
+    if (files.length > take.length) toast(`Máximo ${MAX_PHOTOS} fotos`);
+    if (!take.length) return;
+    // Huecos inmediatos: el collage toma forma ya y cada foto aparece en su sitio al estar lista
+    const slots = take.map(file => ({ file, loading: true, cx: 0.5, cy: 0.5, zoom: 1 }));
+    state.photos.push(...slots);
+    markDirty();
+    refreshAll();
+    let failed = 0;
+    await pool(slots, 2, async slot => {
+      try {
+        const p = await makePhoto(slot.file);
+        slot.src = p.src; slot.thumb = p.thumb; slot.loading = false;
+        if (!state.photos.includes(slot)) freePhoto(slot);   // la quitaron mientras cargaba
+      } catch (e) {
+        console.error(e);
+        failed++;
+        const i = state.photos.indexOf(slot);
+        if (i >= 0) state.photos.splice(i, 1);
+      }
       refreshAll();
-    }
-    if (skipped) toast(`Máximo ${MAX_PHOTOS} fotos`);
-    else if (failed) toast('No se pudo abrir alguna foto');
+    });
+    if (failed) toast('No se pudo abrir alguna foto');
   }
 
   // ---------- Selectores de archivos ----------
@@ -552,8 +594,9 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       Añadir</button>`;
     state.photos.forEach((p, i) => {
+      const inner = p.loading ? '<span class="tile-spin"></span>' : `<img src="${p.thumb}" alt="">`;
       html += `<button type="button" class="tile${i === state.selected ? ' sel' : ''}" data-i="${i}">
-        <img src="${p.thumb}" alt=""><span class="num">${i + 1}</span></button>`;
+        ${inner}<span class="num">${i + 1}</span></button>`;
     });
     strip.innerHTML = html;
 
@@ -689,7 +732,7 @@
   // Mueve/escala la foto i para que el punto de la imagen bajo `from` quede bajo `to`, multiplicando el zoom por `factor`
   function transformPhoto(i, from, to, factor) {
     const p = state.photos[i], c = viewCells[i];
-    if (!p || !c) return;
+    if (!p || !c || p.loading) return;
     const iw = p.src.width, ih = p.src.height;
     const r = srcRect(p, c, iw, ih);
     const mx = c.x + c.w / 2, my = c.y + c.h / 2;
@@ -775,6 +818,7 @@
   async function exportCollage() {
     const n = state.photos.length;
     if (!n) { toast('Añade fotos primero'); return; }
+    if (isLoading()) { toast('Espera a que terminen de cargar las fotos'); return; }
     busy('Generando collage…');
     await nextFrame();
     let canvas;
@@ -919,6 +963,7 @@
 
   async function saveCollage() {
     if (!state.photos.length) { toast('Añade fotos primero'); return; }
+    if (isLoading()) { toast('Espera a que terminen de cargar las fotos'); return; }
     if (state.currentId && !state.dirty) { toast('Ya está guardado'); return; }
     busy('Guardando…');
     const fresh = state.photos.filter(p => !p.photoId);
@@ -978,15 +1023,16 @@
     try {
       const rec = await db.get(id);
       if (!rec) { toast('Ese collage ya no existe'); renderSavedGrid(); return; }
-      const photos = [];
-      let missing = 0;
-      for (const ph of rec.photos) {
+      const loaded = new Array(rec.photos.length);
+      await pool(rec.photos, 2, async (ph, k) => {
         const stored = await db.photo(ph.photoId);
-        if (!stored) { missing++; continue; }
+        if (!stored) return;
         const p = await makePhoto(stored.blob);
         Object.assign(p, { photoId: ph.photoId, cx: ph.cx, cy: ph.cy, zoom: ph.zoom });
-        photos.push(p);
-      }
+        loaded[k] = p;
+      });
+      const photos = loaded.filter(Boolean);
+      const missing = rec.photos.length - photos.length;
       state.photos.forEach(freePhoto);
       state.photos = photos;
       for (const k of SETTINGS) if (rec.settings[k] !== undefined) state[k] = rec.settings[k];
