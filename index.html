@@ -34,6 +34,9 @@
   /* calc(100% + zona segura superior): 956 en el caso del fallo; si la app no va bajo la barra, la zona es 0
      y no cambia nada */
   html.ios-app{min-height:min(100lvh, calc(100% + env(safe-area-inset-top)))}
+  /* iOS 26 dibuja la app de inicio bajo la barra de estado (con o sin etiqueta) y difumina esa zona y unos 40 pt
+     más hacia abajo. Se baja la cabecera para que los botones queden fuera; lo difuminado es fondo liso */
+  html.ios-app header{padding-top:calc(env(safe-area-inset-top) + 44px)}
   /* Sin la etiqueta de barra translúcida, la app de inicio empieza bajo la barra de estado e iOS la rellena con el
      color de un elemento fijo, a todo lo ancho, de más de 10 px y con fondo sólido en el borde superior (si no, la
      difumina). Esta franja cumple esas reglas sin pintarse (background-clip:text sin texto) ni recibir toques */
@@ -1648,7 +1651,7 @@
     const de = document.documentElement, b = document.body.getBoundingClientRect();
     const m = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'), meta = m ? m.content : 'sin etiqueta';
     $('#diag').textContent =
-      `v12 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
+      `v13 · ${navigator.standalone ? 'app de inicio' : 'navegador'} · ${matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'no standalone'} · barra ${meta}\n` +
       `vh ${unitPx('vh')} · lvh ${unitPx('lvh')} · dvh ${unitPx('dvh')} · html ${Math.round(de.getBoundingClientRect().height)}\n` +
       `ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height}\n` +
       `zona sup ${getComputedStyle($('#satProbe')).paddingTop} · cuerpo ${Math.round(b.top)}–${Math.round(b.bottom)} · ` +
