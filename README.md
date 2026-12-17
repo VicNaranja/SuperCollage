@@ -2,7 +2,6 @@
 
 Web app para hacer collages de fotos desde el móvil, pensada para iPhone y Safari. Funciona sin conexión y las fotos no salen del dispositivo.
 
-**Pruébala:** [supercollage.vercel.app](https://supercollage.vercel.app)
 
 <p>
   <img src="docs/capturas/1-inicio.jpg" width="180" alt="Pantalla inicial">
