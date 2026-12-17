@@ -944,6 +944,15 @@
     scheduleDraw();
   });
 
+  // Doble toque en un texto: lo centra en horizontal; si ya lo estaba, también en vertical
+  let lastTextTap = null;
+  function centerText(i) {
+    const t = state.texts[i]; if (!t) return;
+    if (Math.abs(t.x - 0.5) * viewW < 1) t.y = 0.5;
+    t.x = 0.5;
+    markDirty(); selectText(i);
+  }
+
   function endPointer(e) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
@@ -953,7 +962,11 @@
       gesture.pinch = null;
     } else if (pointers.size === 0) {
       if (!gesture.moved && e.type === 'pointerup' && performance.now() - gesture.t < 450) {
-        if (gesture.text >= 0) selectText(gesture.text);
+        if (gesture.text >= 0) {
+          const now = performance.now();
+          if (lastTextTap && lastTextTap.i === gesture.text && now - lastTextTap.t < 350) { centerText(gesture.text); lastTextTap = null; }
+          else { selectText(gesture.text); lastTextTap = { i: gesture.text, t: now }; }
+        }
         else if (state.textSel >= 0) selectText(-1);   // tocar fuera de un texto lo deselecciona
         else onTap(gesture.idx);
       }
