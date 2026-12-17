@@ -44,13 +44,15 @@
   /* Cabecera */
   header{background:var(--bg);display:flex;align-items:center;justify-content:space-between;
     padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
-  .brand{display:flex;align-items:center;gap:2px;font-weight:650;font-size:17px;letter-spacing:.01em;margin-left:-6px}
-  .brand svg{width:22px;height:22px;color:var(--muted)}
+  .hleft{display:flex;align-items:center;gap:2px;margin-left:-8px}
+  .brand,.hist{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+  .brand svg{width:24px;height:24px;color:var(--muted)}
+  .hist svg{width:22px;height:22px}
   .hbtns{display:flex;align-items:center;gap:8px}
   #saveBtn{position:relative;padding:7px 13px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);font-weight:650}
   #saveBtn.dirty::after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;
     background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
-  @media (max-width:380px){ #exportBtn svg{display:none} .brand{font-size:16px} }
+  @media (max-width:380px){ #exportBtn svg{display:none} }
   #exportBtn{display:flex;align-items:center;gap:6px;background:var(--accent);color:var(--accent-ink);
     font-weight:650;padding:8px 14px;border-radius:999px}
   #exportBtn svg{width:18px;height:18px}
@@ -262,10 +264,17 @@
 
 <div id="app">
 <header>
-  <button type="button" class="brand" id="homeBtn" aria-label="Volver al inicio">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
-    SuperCollage
-  </button>
+  <div class="hleft">
+    <button type="button" class="brand" id="homeBtn" aria-label="Volver al inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button type="button" class="hist" id="undoBtn" aria-label="Deshacer" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button type="button" class="hist" id="redoBtn" aria-label="Rehacer" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+    </button>
+  </div>
   <div class="hbtns">
   <button id="saveBtn" type="button">Guardar</button>
   <button id="exportBtn" type="button">
@@ -472,12 +481,98 @@
   const SETTINGS = ['layout', 'aspect', 'orient', 'outer', 'inner', 'bottom', 'color'];
 
   function markDirty() {
+    noteChange();
     if (state.dirty) return;
     state.dirty = true;
     updateSaveBtn();
   }
   function updateSaveBtn() {
     document.querySelector('#saveBtn').classList.toggle('dirty', state.dirty && state.photos.length > 0);
+  }
+
+  // ---------- Deshacer / rehacer ----------
+  // Cada paso es una foto fija del collage: encuadre y orden de las fotos, ajustes y textos. Las fotos en sí
+  // no se copian, se guarda la referencia; su memoria solo se libera cuando ya no queda ningún paso que las use.
+  // Los cambios seguidos (un arrastre, un deslizador, escribir) se agrupan en un solo paso.
+  const HIST_MAX = 40, HIST_WAIT = 450;
+  let undoStack = [], redoStack = [], histBase = null, savedBase = null, histTimer = 0;
+  const photoIds = new WeakMap(); let photoSeq = 0;
+  const pid = p => photoIds.get(p) || (photoIds.set(p, ++photoSeq), photoSeq);
+
+  function snapshot() {
+    const snap = {
+      photos: state.photos.map(p => ({ p, cx: p.cx, cy: p.cy, zoom: p.zoom })),
+      settings: Object.fromEntries(SETTINGS.map(k => [k, Array.isArray(state[k]) ? [...state[k]] : state[k]])),
+      texts: state.texts.map(plainText),
+    };
+    snap.sig = JSON.stringify([snap.photos.map(x => [pid(x.p), x.cx, x.cy, x.zoom]), snap.settings, snap.texts]);
+    return snap;
+  }
+  function restore(snap) {
+    state.photos = snap.photos.map(({ p, cx, cy, zoom }) => Object.assign(p, { cx, cy, zoom }));
+    for (const k of SETTINGS) state[k] = Array.isArray(snap.settings[k]) ? [...snap.settings[k]] : snap.settings[k];
+    state.texts = snap.texts.map(plainText);
+    if (state.textSel >= state.texts.length) state.textSel = -1;
+    state.dirty = snap !== savedBase;
+    updateSaveBtn(); syncControls(); refreshAll(); fitView();
+  }
+
+  // Libera las fotos de los pasos descartados que ya no use nadie
+  function release(snaps) {
+    const live = new Set(state.photos);
+    for (const sn of [histBase, ...undoStack, ...redoStack]) if (sn) sn.photos.forEach(x => live.add(x.p));
+    for (const sn of snaps) sn.photos.forEach(x => { if (!live.has(x.p)) freePhoto(x.p); });
+  }
+  const photoInUse = p => state.photos.includes(p) ||
+    [histBase, ...undoStack, ...redoStack].some(sn => sn && sn.photos.some(x => x.p === p));
+  // Una foto que no se pudo abrir desaparece también de los pasos guardados
+  function forgetPhoto(p) {
+    for (const sn of [histBase, ...undoStack, ...redoStack]) if (sn) sn.photos = sn.photos.filter(x => x.p !== p);
+  }
+
+  function noteChange() {
+    clearTimeout(histTimer);
+    histTimer = setTimeout(commitHistory, HIST_WAIT);
+    updateHistBtns();
+  }
+  function commitHistory() {
+    clearTimeout(histTimer); histTimer = 0;
+    if (pointers.size) { histTimer = setTimeout(commitHistory, HIST_WAIT); return; }   // aún con el dedo encima
+    const cur = snapshot();
+    if (histBase && cur.sig !== histBase.sig) {
+      undoStack.push(histBase);
+      const dropped = [...redoStack, ...undoStack.splice(0, Math.max(0, undoStack.length - HIST_MAX))];
+      redoStack = [];
+      histBase = cur;
+      release(dropped);
+    } else if (!histBase) histBase = cur;
+    updateHistBtns();
+  }
+  // Empieza un historial nuevo (al abrir o crear un collage)
+  function resetHistory() {
+    clearTimeout(histTimer); histTimer = 0;
+    const old = [histBase, ...undoStack, ...redoStack].filter(Boolean);
+    undoStack = []; redoStack = [];
+    histBase = savedBase = snapshot();
+    release(old);
+    updateHistBtns();
+  }
+  function markSaved() { commitHistory(); savedBase = histBase; }
+
+  function stepHistory(from, to) {
+    if (isLoading()) { toast('Espera a que terminen de cargar las fotos'); return; }
+    if (histTimer) commitHistory();
+    if (!from.length) return;
+    to.push(histBase);
+    histBase = from.pop();
+    restore(histBase);
+    updateHistBtns();
+  }
+  const undo = () => stepHistory(undoStack, redoStack);
+  const redo = () => stepHistory(redoStack, undoStack);
+  function updateHistBtns() {
+    $('#undoBtn').disabled = !undoStack.length && !histTimer;
+    $('#redoBtn').disabled = !redoStack.length || !!histTimer;
   }
 
   const $ = s => document.querySelector(s);
@@ -704,12 +799,13 @@
       try {
         const p = await makePhoto(slot.file);
         slot.src = p.src; slot.thumb = p.thumb; slot.loading = false;
-        if (!state.photos.includes(slot)) freePhoto(slot);   // la quitaron mientras cargaba
+        if (!photoInUse(slot)) freePhoto(slot);   // la quitaron mientras cargaba
       } catch (e) {
         console.error(e);
         failed++;
         const i = state.photos.indexOf(slot);
         if (i >= 0) state.photos.splice(i, 1);
+        forgetPhoto(slot);
       }
       refreshAll();
     });
@@ -733,8 +829,7 @@
     if (!f || i < 0) return;
     try {
       const p = await makePhoto(f);
-      freePhoto(state.photos[i]);
-      state.photos[i] = p;
+      state.photos[i] = p;   // la anterior sigue en el historial por si se deshace
       markDirty();
       refreshAll();
     } catch (e) { toast('No se pudo abrir la foto'); }
@@ -793,7 +888,7 @@
       case 'replace': pickOne.click(); return;
       case 'left':  if (i > 0) { [ph[i - 1], ph[i]] = [ph[i], ph[i - 1]]; state.selected = i - 1; } break;
       case 'right': if (i < ph.length - 1) { [ph[i + 1], ph[i]] = [ph[i], ph[i + 1]]; state.selected = i + 1; } break;
-      case 'remove': freePhoto(ph[i]); ph.splice(i, 1); state.selected = -1; break;
+      case 'remove': ph.splice(i, 1); state.selected = -1; break;   // su memoria la libera el historial
     }
     markDirty();
     refreshAll();
@@ -1572,6 +1667,7 @@
       await db.save(rec, fresh.map(p => ({ id: p.photoId, blob: p.file })));
       state.currentId = rec.id;
       state.dirty = false;
+      markSaved();
       updateSaveBtn();
       toast(prev ? 'Collage actualizado' : 'Collage guardado');
       // Pedir que el navegador no borre estos datos por falta de espacio
@@ -1605,6 +1701,7 @@
     state.dirty = false;
     updateSaveBtn();
     refreshAll();
+    resetHistory();
   }
 
   async function openCollage(id) {
@@ -1633,6 +1730,8 @@
       state.currentId = rec.id;
       state.dirty = missing > 0;
       syncControls(); refreshAll(); updateSaveBtn();
+      resetHistory();
+      if (missing) savedBase = null;
       setTab('gallery');
       hideHome();
       if (missing) toast('Faltan fotos de este collage');
@@ -1653,6 +1752,7 @@
         state.currentId = null;
         state.photos.forEach(p => { delete p.photoId; });
         state.dirty = state.photos.length > 0;
+        savedBase = null;   // ningún paso del historial coincide ya con algo guardado
         updateSaveBtn();
       }
       await gcPhotos();
@@ -1730,6 +1830,15 @@
   $('#hBack').addEventListener('click', () => showHome('main'));
   $('#homeBtn').addEventListener('click', () => showHome('main'));
   $('#saveBtn').addEventListener('click', saveCollage);
+  $('#undoBtn').addEventListener('click', undo);
+  $('#redoBtn').addEventListener('click', redo);
+  // En el ordenador: ⌘Z / Ctrl+Z y ⇧⌘Z / Ctrl+Y (en el campo de texto se deja el deshacer propio del campo)
+  document.addEventListener('keydown', e => {
+    if (!(e.metaKey || e.ctrlKey) || e.target === tInput) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
+  });
 
   // ---------- Aviso de trabajo en curso ----------
   function busy(msg) {
@@ -1756,6 +1865,7 @@
   buildFontList(); buildColorList(); renderText(); loadUserFonts();
   new ResizeObserver(fitView).observe($('#stage'));
   fitView();
+  resetHistory();
   showHome('main');
 })();
 </script>
