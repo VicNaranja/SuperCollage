@@ -14,17 +14,22 @@ Web app para hacer collages de fotos desde el móvil, pensada para iPhone y Safa
 
 ## Qué se puede hacer
 
-- **Galería**: elegir hasta 7 fotos, cambiarlas, reordenarlas o quitarlas. Al elegirlas, el collage aparece al momento y cada foto se coloca en su sitio cuando está lista.
-- **Encuadre**: arrastrar cada foto para encuadrarla y pellizcar para hacer zoom.
+- **Galería**: elegir hasta 7 fotos, cambiarlas, reordenarlas, girarlas 90° o quitarlas. Al elegirlas, el collage aparece al momento y cada foto se coloca en su sitio cuando está lista.
+- **Encuadre**: arrastrar cada foto para encuadrarla, pellizcar para hacer zoom y girarla con dos dedos. Al pasar cerca de 0°, 90° o 180° se queda recta, y al girar se amplía lo justo para que no asomen esquinas vacías.
 - **Diseño**: fotos en fila (horizontal), en columna (vertical) o en rejilla.
 - **Bordes**: borde exterior, interior e inferior, en blanco o negro.
 - **Aspecto**: 1:1, 4:5, 3:4, 2:3, 9:16 y 9:19.5, en vertical u horizontal.
-- **Texto**: varios textos por collage. Se arrastran por el collage y se pellizcan para cambiar el tamaño.
+- **Texto**: varios textos por collage. Se arrastran por el collage, se pellizcan para cambiar el tamaño y se giran con dos dedos. Con doble toque se centran en horizontal; con otro doble toque, también en vertical.
   - 20 fuentes: 8 del sistema y 12 de Google Fonts incluidas en el proyecto.
   - Importar fuentes propias (.ttf, .otf, .woff), que quedan guardadas en el dispositivo.
   - Colores predefinidos o cualquier color.
+  - Negrita, que funciona con todas las fuentes, también las importadas.
   - Tamaño con ancho y alto: con el candado cerrado cambian juntos; abierto, por separado (la letra se estira o se estrecha).
-  - Espaciado entre letras.
+  - Espaciado entre letras, en dos modos:
+    - **Normal**: el mismo hueco entre letras.
+    - **Repartir**: el centro de cada letra cae a la misma distancia, sea ancha o estrecha. **Encajar en fotos** pone esa distancia igual a la de las fotos, para que cada letra quede centrada sobre una foto.
+- **Deshacer y rehacer**: hasta 40 pasos, desde la cabecera (o con ⌘Z y ⇧⌘Z en el ordenador).
+- **Pantalla completa**: ver el collage tal como quedará, sobre negro y sin marcas de selección.
 - **Exportar**: JPG a calidad máxima, de 4096 px en el lado largo, para guardarlo en Fotos o descargarlo.
 - **Guardar y abrir**: los collages se guardan en el propio dispositivo (IndexedDB) con sus fotos originales, para volver a editarlos o exportarlos más tarde.
 
