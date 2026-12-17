@@ -133,6 +133,8 @@
   .tbtn svg{width:20px;height:20px}
   .tbtn.add{background:var(--accent);color:var(--accent-ink)}
   .tbtn.danger{color:#ff6b6b}
+  .tbtn.bold{font:800 18px -apple-system,system-ui,sans-serif;color:var(--muted)}
+  .tbtn.bold.on{background:#3a3a41;color:var(--text);box-shadow:inset 0 0 0 2px var(--accent)}
   .tseg{align-self:flex-start;flex:0 0 auto}
   .tseg button{padding:5px 11px}
   .tsub{flex:1;min-height:0}
@@ -160,6 +162,12 @@
   .lock{flex:0 0 40px;height:58px;border-radius:10px;background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center}
   .lock svg{width:22px;height:22px}
   .lock.on{color:var(--accent)}
+  .lsrow{display:flex;align-items:center;justify-content:space-between;height:31px}
+  .lsrow .seg{padding:2px}
+  .lsrow .seg button{padding:4px 11px;font-size:13px}
+  .fitbtn{padding:5px 11px;border-radius:8px;background:var(--panel2);font-size:13px;color:var(--text)}
+  .fitbtn[hidden]{display:none}
+  #lsSlider{height:31px}
 
   /* Menú inferior */
   /* Los botones bajan casi hasta el borde: del margen seguro inferior (~34 pt) solo se dejan 14 pt para la barra
@@ -300,6 +308,7 @@
   <section data-tab="text" hidden>
     <div class="trow">
       <input id="tInput" type="text" placeholder="Pulsa + para añadir un texto" enterkeyhint="done" autocomplete="off" autocorrect="off" disabled>
+      <button type="button" class="tbtn bold" id="tBold" aria-label="Negrita" aria-pressed="false">B</button>
       <button type="button" class="tbtn add" id="tAdd" aria-label="Añadir texto">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" class="tbtn danger" id="tDel" aria-label="Quitar texto" hidden>
@@ -323,7 +332,14 @@
       </div>
     </div>
     <div class="tsub" data-sub="spacing" hidden>
-      <div class="row"><label for="tLS">Letras</label><input id="tLS" type="range" min="-10" max="100" step="1"><output id="oLS"></output></div>
+      <div class="lsrow">
+        <div class="seg" id="lsMode">
+          <button type="button" data-dist="0">Normal</button>
+          <button type="button" data-dist="1">Repartir</button>
+        </div>
+        <button type="button" class="fitbtn" id="tFit" hidden>Encajar en fotos</button>
+      </div>
+      <div class="row" id="lsSlider"><label for="tLS" id="lLS">Letras</label><input id="tLS" type="range"><output id="oLS"></output></div>
     </div>
   </section>
 
@@ -446,7 +462,8 @@
     orient: 'v',     // 'v' | 'h'
     outer: 0, inner: 0, bottom: 0,   // % del lado corto del collage
     color: '#ffffff',
-    texts: [],       // { text, font, color, x, y (centro, fracción del collage), w, h (% del lado corto), ls (espaciado, % del tamaño) }
+    texts: [],       // { text, font, color, x, y (centro, fracción del collage), w, h (% del lado corto), ls (espaciado, % del tamaño),
+                     //   dist (repartir: cada letra centrada a paso fijo), lp (ese paso, % del ancho del collage), bold }
     textSel: -1,
     currentId: null, // id del collage guardado que está abierto (null = sin guardar)
     dirty: false,    // hay cambios sin guardar
@@ -944,6 +961,11 @@
     }
   }
   view.addEventListener('pointerup', endPointer);
+  $('#stage').addEventListener('click', e => {
+    if (e.target.id !== 'stage' || (state.selected < 0 && state.textSel < 0)) return;
+    state.selected = -1; state.textSel = -1;
+    renderGallery(); renderText(); scheduleDraw();
+  });
   view.addEventListener('pointercancel', endPointer);
 
   // Rueda del ratón para probar el zoom en el ordenador
@@ -1003,9 +1025,12 @@
   const fontSpec = (f, px) => `${f.weight} ${px}px ${f.family}`;
   const TEXT_COLORS = ['#ffffff', '#000000', '#ff3ea5', '#00e5ff', '#ffd60a', '#ff453a', '#30d158', '#0a84ff', '#bf5af2', '#8e8e93'];
   const SIZE_MIN = 2, SIZE_MAX = 40;
-  const textDef = { font: 'helvetica', color: '#ffffff', w: 10, h: 10, ls: 0 };   // lo último elegido, para textos nuevos
+  const BOLD = 0.06;   // grosor del contorno de la negrita, en fracción del tamaño de letra
+  const textDef = { font: 'helvetica', color: '#ffffff', w: 10, h: 10, ls: 0, dist: false, lp: 12, bold: false };   // lo último elegido, para textos nuevos
   let textLock = true, textSub = 'font';
-  const plainText = t => ({ text: t.text, font: t.font, color: t.color, x: t.x, y: t.y, w: t.w, h: t.h, ls: t.ls || 0 });
+  const fmtPct = v => (Math.round(v * 10) / 10).toString().replace('.', ',') + ' %';
+  const plainText = t => ({ text: t.text, font: t.font, color: t.color, x: t.x, y: t.y, w: t.w, h: t.h, ls: t.ls || 0,
+    dist: !!t.dist, lp: t.lp || 12, bold: !!t.bold });
 
   // El lienzo no carga las fuentes por sí solo: hay que pedirlas antes de dibujar
   const fontReady = new Map(), fontLoaded = new Set();
@@ -1028,18 +1053,35 @@
       ctx.font = fontSpec(f, px);
       ctx.fillStyle = t.color;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      // Negrita: la mayoría de fuentes solo traen un grosor, así que se engorda el trazo con un contorno del mismo color
+      const put = t.bold
+        ? (s, x, y) => { ctx.strokeText(s, x, y); ctx.fillText(s, x, y); }
+        : (s, x, y) => ctx.fillText(s, x, y);
+      if (t.bold) { ctx.strokeStyle = t.color; ctx.lineWidth = px * BOLD; ctx.lineJoin = 'round'; }
       const lines = t.text.split('\n'), lh = px * 1.15, sp = (t.ls || 0) / 100 * px;
-      const widths = lines.map(l => lineWidth(ctx, l, sp));
+      const pitch = t.dist ? (t.lp || 12) / 100 * W / sx : 0;   // paso entre centros, en unidades sin escalar
+      const widths = lines.map(l => pitch ? distWidth(ctx, l, pitch) : lineWidth(ctx, l, sp));
       const mw = Math.max(px * 0.6, ...widths);
       const cx = t.x * W, cy = t.y * H;
       ctx.translate(cx, cy); ctx.scale(sx, 1);
       lines.forEach((l, k) => {
         const y = (k - (lines.length - 1) / 2) * lh;
-        if (!sp) { ctx.fillText(l, 0, y); return; }
+        if (pitch) {
+          // repartir: el centro del trazo de cada letra cae a paso fijo, sea cual sea su ancho
+          ctx.textAlign = 'left';
+          const chars = [...l];
+          chars.forEach((ch, i) => {
+            const m = ctx.measureText(ch), c = (i - (chars.length - 1) / 2) * pitch;
+            put(ch, c - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, y);
+          });
+          ctx.textAlign = 'center';
+          return;
+        }
+        if (!sp) { put(l, 0, y); return; }
         // con espaciado, letra a letra (funciona igual en todos los navegadores)
         ctx.textAlign = 'left';
         let x = -widths[k] / 2;
-        for (const ch of l) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; }
+        for (const ch of l) { put(ch, x, y); x += ctx.measureText(ch).width + sp; }
         ctx.textAlign = 'center';
       });
       ctx.restore();
@@ -1051,6 +1093,13 @@
     if (!sp) return ctx.measureText(l).width;
     const chars = [...l];
     return chars.reduce((w, ch) => w + ctx.measureText(ch).width, 0) + sp * Math.max(0, chars.length - 1);
+  }
+
+  // Ancho de una línea repartida: de borde a borde de las letras de los extremos
+  function distWidth(ctx, l, pitch) {
+    const chars = [...l]; if (!chars.length) return 0;
+    const ink = ch => { const m = ctx.measureText(ch); return m.actualBoundingBoxLeft + m.actualBoundingBoxRight; };
+    return (chars.length - 1) * pitch + (ink(chars[0]) + ink(chars[chars.length - 1])) / 2;
   }
 
   function hitText(pt) {
@@ -1112,6 +1161,8 @@
     tInput.disabled = !t;
     tInput.placeholder = t ? 'Escribe aquí' : 'Pulsa + para añadir un texto';
     $('#tDel').hidden = !t;
+    const bold = t ? !!t.bold : textDef.bold;
+    $('#tBold').classList.toggle('on', bold); $('#tBold').setAttribute('aria-pressed', bold);
     const font = t ? t.font : textDef.font, color = t ? t.color : textDef.color;
     document.querySelectorAll('#fontList .fchip[data-font]').forEach(b => b.classList.toggle('on', b.dataset.font === font));
     document.querySelectorAll('#colorList .cdot[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === color));
@@ -1125,7 +1176,16 @@
     const f1 = v => (Math.round(v * 2) / 2).toFixed(1).replace(/\.0$/, '');
     $('#tW').value = t.w; $('#oW').textContent = f1(t.w);
     $('#tH').value = t.h; $('#oH').textContent = f1(t.h);
-    $('#tLS').value = t.ls || 0; $('#oLS').textContent = (t.ls || 0) + ' %';
+    const ls = $('#tLS');
+    document.querySelectorAll('#lsMode button').forEach(b => b.classList.toggle('on', b.dataset.dist === (t.dist ? '1' : '0')));
+    $('#tFit').hidden = !t.dist;
+    if (t.dist) {
+      Object.assign(ls, { min: 1, max: 60, step: 0.1 }); ls.value = t.lp;
+      $('#lLS').textContent = 'Paso'; $('#oLS').textContent = fmtPct(t.lp);
+    } else {
+      Object.assign(ls, { min: -10, max: 100, step: 1 }); ls.value = t.ls || 0;
+      $('#lLS').textContent = 'Letras'; $('#oLS').textContent = (t.ls || 0) + ' %';
+    }
     const lk = $('#tLock');
     lk.classList.toggle('on', textLock);
     lk.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1163,11 +1223,13 @@
     if (!state.photos.length) { toast('Añade fotos primero'); return; }
     const n = state.texts.length;
     state.texts.push({ text: 'Texto', font: textDef.font, color: textDef.color, w: textDef.w, h: textDef.h, ls: textDef.ls,
+      dist: textDef.dist, lp: textDef.lp, bold: textDef.bold,
       x: 0.5, y: clamp(0.5 + (n % 5) * 0.08, 0, 1) });
     markDirty();
     selectText(state.texts.length - 1);
     tInput.focus(); tInput.select();
   });
+  $('#tBold').addEventListener('click', () => setTextProp('bold', !(curText() || textDef).bold));
   $('#tDel').addEventListener('click', () => {
     if (state.textSel < 0) return;
     state.texts.splice(state.textSel, 1);
@@ -1217,10 +1279,55 @@
   $('#tH').addEventListener('input', e => onSize('h', 'w', +e.target.value));
   $('#tLS').addEventListener('input', e => {
     const v = +e.target.value, t = curText();
-    textDef.ls = v;
-    if (t) { t.ls = v; markDirty(); }
-    $('#oLS').textContent = v + ' %';
+    const k = (t || textDef).dist ? 'lp' : 'ls';
+    textDef[k] = v;
+    if (t) { t[k] = v; markDirty(); }
+    $('#oLS').textContent = k === 'lp' ? fmtPct(v) : v + ' %';
     scheduleDraw();
+  });
+
+  // Normal ↔ Repartir. Al pasar a repartir se toma como paso el que ya tenían de media sus letras, para que no salte
+  $('#lsMode').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const dist = b.dataset.dist === '1', t = curText();
+    if (t && dist && !t.dist) {
+      const l = t.text.split('\n').reduce((a, x) => [...x].length > [...a].length ? x : a, '');
+      const n = [...l].length;
+      if (n > 1 && viewW) {
+        const S = Math.min(viewW, viewH), px = t.h / 100 * S, sx = t.w / t.h, sp = (t.ls || 0) / 100 * px;
+        vctx.save(); vctx.font = fontSpec(fontOf(t.font), px);
+        const ch = [...l], w = lineWidth(vctx, l, sp);
+        const span = w - (vctx.measureText(ch[0]).width + vctx.measureText(ch[n - 1]).width) / 2;
+        vctx.restore();
+        t.lp = clamp(Math.round(span / (n - 1) * sx / viewW * 1000) / 10, 1, 60);
+      }
+    }
+    setTextProp('dist', dist);
+    if (t) textDef.lp = t.lp;
+  });
+
+  // Encajar: el paso pasa a ser el de las columnas de fotos de la fila donde está el texto, y cada letra cae en una foto
+  $('#tFit').addEventListener('click', () => {
+    const t = curText(); if (!t || !viewCells.length) return;
+    const ty = t.y * viewH;
+    const rows = [];
+    viewCells.forEach(c => {
+      const r = rows.find(r => Math.abs(r[0].y - c.y) < 1);
+      r ? r.push(c) : rows.push([c]);
+    });
+    const dy = r => ty < r[0].y ? r[0].y - ty : ty > r[0].y + r[0].h ? ty - r[0].y - r[0].h : 0;
+    const row = rows.reduce((a, r) => dy(r) < dy(a) ? r : a);
+    if (row.length < 2) { toast('Hace falta que haya fotos una al lado de otra'); return; }
+    const P = row[1].x - row[0].x, c0 = row[0].x + row[0].w / 2;
+    const n = Math.max(...t.text.split('\n').map(l => [...l].length));
+    const half = (n - 1) / 2 * P;
+    // primera foto que lleva letra: la más cercana a donde está ahora el texto
+    const lo = Math.min(0, row.length - n), hi = Math.max(0, row.length - n);
+    const j = clamp(Math.round((t.x * viewW - half - c0) / P), lo, hi);
+    t.lp = P / viewW * 100;
+    t.x = clamp((c0 + j * P + half) / viewW, 0, 1);
+    textDef.lp = t.lp;
+    markDirty(); renderSizes(); scheduleDraw();
   });
   $('#tLock').addEventListener('click', () => { textLock = !textLock; renderSizes(); });
 
