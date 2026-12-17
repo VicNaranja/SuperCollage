@@ -303,6 +303,7 @@
       <button type="button" data-act="replace">Cambiar</button>
       <button type="button" data-act="left" aria-label="Mover a la izquierda">◀</button>
       <button type="button" data-act="right" aria-label="Mover a la derecha">▶</button>
+      <button type="button" data-act="rotate" aria-label="Girar 90°">↻ 90°</button>
       <button type="button" data-act="remove" class="danger">Quitar</button>
     </div>
     <p class="hint" id="galleryHint"></p>
@@ -513,15 +514,15 @@
 
   function snapshot() {
     const snap = {
-      photos: state.photos.map(p => ({ p, cx: p.cx, cy: p.cy, zoom: p.zoom })),
+      photos: state.photos.map(p => ({ p, cx: p.cx, cy: p.cy, zoom: p.zoom, rot: p.rot || 0 })),
       settings: Object.fromEntries(SETTINGS.map(k => [k, Array.isArray(state[k]) ? [...state[k]] : state[k]])),
       texts: state.texts.map(plainText),
     };
-    snap.sig = JSON.stringify([snap.photos.map(x => [pid(x.p), x.cx, x.cy, x.zoom]), snap.settings, snap.texts]);
+    snap.sig = JSON.stringify([snap.photos.map(x => [pid(x.p), x.cx, x.cy, x.zoom, x.rot]), snap.settings, snap.texts]);
     return snap;
   }
   function restore(snap) {
-    state.photos = snap.photos.map(({ p, cx, cy, zoom }) => Object.assign(p, { cx, cy, zoom }));
+    state.photos = snap.photos.map(({ p, cx, cy, zoom, rot }) => Object.assign(p, { cx, cy, zoom, rot }));
     for (const k of SETTINGS) state[k] = Array.isArray(snap.settings[k]) ? [...snap.settings[k]] : snap.settings[k];
     state.texts = snap.texts.map(plainText);
     if (state.textSel >= state.texts.length) state.textSel = -1;
@@ -631,10 +632,18 @@
     return cells;
   }
 
-  // Rectángulo de origen (en píxeles de la imagen) para llenar la celda ("cover") con zoom y encuadre
+  // Caja que ocupa el hueco visto desde la foto girada. Un rectángulo w×h girado un ángulo a abarca
+  // (w·|cos a| + h·|sin a|) × (w·|sin a| + h·|cos a|); si la foto cubre esa caja, no asoma ninguna esquina vacía
+  function turnBox(p, cell) {
+    const a = (p.rot || 0) * Math.PI / 180, co = Math.abs(Math.cos(a)), si = Math.abs(Math.sin(a));
+    return { bw: cell.w * co + cell.h * si, bh: cell.w * si + cell.h * co };
+  }
+
+  // Rectángulo de origen (en píxeles de la imagen) para llenar la celda ("cover") con zoom, encuadre y giro
   function srcRect(p, cell, iw, ih) {
-    const s = Math.max(cell.w / iw, cell.h / ih) * p.zoom;
-    const vw = cell.w / s, vh = cell.h / s;
+    const { bw, bh } = turnBox(p, cell);
+    const s = Math.max(bw / iw, bh / ih) * p.zoom;
+    const vw = bw / s, vh = bh / s;
     const cx = clamp(p.cx * iw, vw / 2, iw - vw / 2);
     const cy = clamp(p.cy * ih, vh / 2, ih - vh / 2);
     return { sx: cx - vw / 2, sy: cy - vh / 2, sw: vw, sh: vh, s, cx, cy };
@@ -643,7 +652,26 @@
   // Pinta la foto p en su hueco c (vista previa, pantalla completa, miniatura y exportación pasan por aquí)
   function drawPhoto(ctx, p, c, src, iw, ih) {
     const r = srcRect(p, c, iw, ih);
-    ctx.drawImage(src, r.sx, r.sy, r.sw, r.sh, c.x, c.y, c.w, c.h);
+    if (!p.rot) { ctx.drawImage(src, r.sx, r.sy, r.sw, r.sh, c.x, c.y, c.w, c.h); return; }
+    // girada: recortar al hueco y pintar la foto entera girada sobre su centro de encuadre
+    ctx.save();
+    ctx.beginPath(); ctx.rect(c.x, c.y, c.w, c.h); ctx.clip();
+    ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
+    ctx.rotate(p.rot * Math.PI / 180);
+    ctx.scale(r.s, r.s);
+    ctx.drawImage(src, -r.cx, -r.cy, iw, ih);
+    ctx.restore();
+  }
+
+  // Ángulo en (-180, 180], con imán a 0°, 90°, 180° y -90° cuando pasa cerca
+  const ROT_SNAP = 5, ROT_START = 10;
+  function normRot(v) {
+    v = ((v % 360) + 540) % 360 - 180;
+    return v === -180 ? 180 : v;
+  }
+  function snapRot(v) {
+    const q = Math.round(v / 90) * 90;
+    return normRot(Math.abs(v - q) < ROT_SNAP ? q : v);
   }
 
   // El collage limpio (sin marcas de selección) en un lienzo de W×H, con las copias reducidas de las fotos
@@ -796,7 +824,7 @@
       URL.revokeObjectURL(url);
       img.src = '';
     }
-    return { file, src: c, thumb: makeThumb(c), cx: 0.5, cy: 0.5, zoom: 1 };
+    return { file, src: c, thumb: makeThumb(c), cx: 0.5, cy: 0.5, zoom: 1, rot: 0 };
   }
 
   function freePhoto(p) { if (p && p.src) { p.src.width = 0; p.src.height = 0; } }
@@ -816,7 +844,7 @@
     if (files.length > take.length) toast(`Máximo ${MAX_PHOTOS} fotos`);
     if (!take.length) return;
     // Huecos inmediatos: el collage toma forma ya y cada foto aparece en su sitio al estar lista
-    const slots = take.map(file => ({ file, loading: true, cx: 0.5, cy: 0.5, zoom: 1 }));
+    const slots = take.map(file => ({ file, loading: true, cx: 0.5, cy: 0.5, zoom: 1, rot: 0 }));
     state.photos.push(...slots);
     markDirty();
     refreshAll();
@@ -825,7 +853,7 @@
     await pool(slots, 2, async slot => {
       try {
         const p = await makePhoto(slot.file);
-        slot.src = p.src; slot.thumb = p.thumb; slot.loading = false;
+        slot.src = p.src; slot.thumb = p.thumb; slot.loading = false;   // su encuadre y giro se conservan
         if (!photoInUse(slot)) freePhoto(slot);   // la quitaron mientras cargaba
       } catch (e) {
         console.error(e);
@@ -894,7 +922,7 @@
     }
     $('#galleryHint').hidden = sel;
     $('#galleryHint').textContent = state.photos.length
-      ? 'Arrastra cada foto en el collage para encuadrarla; pellizca para hacer zoom. Toca una foto para cambiarla, moverla o quitarla.'
+      ? 'Arrastra cada foto para encuadrarla; pellizca para hacer zoom y gira con dos dedos. Toca una foto para cambiarla, moverla, girarla o quitarla.'
       : `Añade hasta ${MAX_PHOTOS} fotos desde tu galería.`;
   }
 
@@ -915,7 +943,8 @@
       case 'replace': pickOne.click(); return;
       case 'left':  if (i > 0) { [ph[i - 1], ph[i]] = [ph[i], ph[i - 1]]; state.selected = i - 1; } break;
       case 'right': if (i < ph.length - 1) { [ph[i + 1], ph[i]] = [ph[i], ph[i + 1]]; state.selected = i + 1; } break;
-      case 'remove': ph.splice(i, 1); state.selected = -1; break;   // su memoria la libera el historial
+      case 'remove': ph.splice(i, 1); state.selected = -1; break;
+      case 'rotate': if (ph[i].loading) return; ph[i].rot = snapRot((ph[i].rot || 0) + 90); break;   // su memoria la libera el historial
     }
     markDirty();
     refreshAll();
@@ -1016,18 +1045,25 @@
     return viewCells.findIndex(c => pt.x >= c.x && pt.x <= c.x + c.w && pt.y >= c.y && pt.y <= c.y + c.h);
   }
 
-  // Mueve/escala la foto i para que el punto de la imagen bajo `from` quede bajo `to`, multiplicando el zoom por `factor`
-  function transformPhoto(i, from, to, factor) {
+  // Mueve/escala/gira la foto i para que el punto de la imagen bajo `from` quede bajo `to`, multiplicando el zoom
+  // por `factor` y dejando el giro en `rot` grados (si se da)
+  function transformPhoto(i, from, to, factor, rot) {
     const p = state.photos[i], c = viewCells[i];
     if (!p || !c || p.loading) return;
     const iw = p.src.width, ih = p.src.height;
     const r = srcRect(p, c, iw, ih);
     const mx = c.x + c.w / 2, my = c.y + c.h / 2;
-    const imgX = r.cx + (from.x - mx) / r.s, imgY = r.cy + (from.y - my) / r.s;
+    // en pantalla: punto = centro del hueco + giro(a)·s·(punto de la imagen − centro de encuadre)
+    const a1 = (p.rot || 0) * Math.PI / 180, dx = from.x - mx, dy = from.y - my;
+    const imgX = r.cx + (dx * Math.cos(a1) + dy * Math.sin(a1)) / r.s;
+    const imgY = r.cy + (-dx * Math.sin(a1) + dy * Math.cos(a1)) / r.s;
+    if (rot !== undefined) p.rot = rot;
     p.zoom = clamp(p.zoom * factor, 1, MAX_ZOOM);
-    const s2 = Math.max(c.w / iw, c.h / ih) * p.zoom;
-    p.cx = (imgX - (to.x - mx) / s2) / iw;
-    p.cy = (imgY - (to.y - my) / s2) / ih;
+    const { bw, bh } = turnBox(p, c);
+    const s2 = Math.max(bw / iw, bh / ih) * p.zoom;
+    const a2 = (p.rot || 0) * Math.PI / 180, ex = to.x - mx, ey = to.y - my;
+    p.cx = (imgX - (ex * Math.cos(a2) + ey * Math.sin(a2)) / s2) / iw;
+    p.cy = (imgY - (-ex * Math.sin(a2) + ey * Math.cos(a2)) / s2) / ih;
     const r2 = srcRect(p, c, iw, ih);   // guardar ya limitado a los bordes de la foto
     p.cx = r2.cx / iw; p.cy = r2.cy / ih;
     markDirty();
@@ -1060,8 +1096,17 @@
       const [a, b] = [...pointers.values()];
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-      if (gesture.pinch) transformPhoto(i, gesture.pinch.mid, mid, dist / gesture.pinch.dist);
-      gesture.pinch = { mid, dist };
+      const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      if (gesture.pinch) {
+        // Giro: solo empieza cuando los dedos han girado ROT_START grados, para no torcer la foto al hacer zoom
+        gesture.turn += normRot(ang - gesture.pinch.ang);
+        if (gesture.turnFrom === null && Math.abs(gesture.turn) > ROT_START) gesture.turnFrom = gesture.turn;
+        const rot = gesture.turnFrom === null ? undefined : snapRot(gesture.rot0 + gesture.turn - gesture.turnFrom);
+        transformPhoto(i, gesture.pinch.mid, mid, dist / gesture.pinch.dist, rot);
+      } else {
+        gesture.turn = 0; gesture.turnFrom = null; gesture.rot0 = state.photos[i].rot || 0;
+      }
+      gesture.pinch = { mid, dist, ang };
     }
     scheduleDraw();
   });
@@ -1681,7 +1726,7 @@
         updated: now,
         thumb: await collageThumb(),
         settings: Object.fromEntries(SETTINGS.map(k => [k, Array.isArray(state[k]) ? [...state[k]] : state[k]])),
-        photos: state.photos.map(p => ({ photoId: p.photoId, cx: p.cx, cy: p.cy, zoom: p.zoom })),
+        photos: state.photos.map(p => ({ photoId: p.photoId, cx: p.cx, cy: p.cy, zoom: p.zoom, rot: p.rot || 0 })),
         texts: state.texts.map(plainText),
       };
       await db.save(rec, fresh.map(p => ({ id: p.photoId, blob: p.file })));
@@ -1736,7 +1781,7 @@
         const stored = await db.photo(ph.photoId);
         if (!stored) return;
         const p = await makePhoto(stored.blob);
-        Object.assign(p, { photoId: ph.photoId, cx: ph.cx, cy: ph.cy, zoom: ph.zoom });
+        Object.assign(p, { photoId: ph.photoId, cx: ph.cx, cy: ph.cy, zoom: ph.zoom, rot: ph.rot || 0 });
         loaded[k] = p;
       });
       const photos = loaded.filter(Boolean);
