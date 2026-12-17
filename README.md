@@ -7,9 +7,9 @@ Web app para hacer collages de fotos desde el móvil, pensada para iPhone y Safa
 <p>
   <img src="docs/capturas/1-inicio.jpg" width="180" alt="Pantalla inicial">
   <img src="docs/capturas/2-editor.jpg" width="180" alt="Editor con cuatro fotos en rejilla">
-  <img src="docs/capturas/3-texto.jpg" width="180" alt="Texto sobre el collage">
+  <img src="docs/capturas/3-texto.jpg" width="180" alt="Texto VERANO repartido: una letra centrada en cada una de las seis fotos">
   <img src="docs/capturas/4-bordes.jpg" width="180" alt="Bordes negros con borde inferior ancho">
-  <img src="docs/capturas/5-exportar.jpg" width="180" alt="Collage exportado">
+  <img src="docs/capturas/5-exportar.jpg" width="180" alt="Collage en tiras exportado">
 </p>
 
 ## Qué se puede hacer
