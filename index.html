@@ -485,7 +485,8 @@
     outer: 0, inner: 0, bottom: 0,   // % del lado corto del collage
     color: '#ffffff',
     texts: [],       // { text, font, color, x, y (centro, fracción del collage), w, h (% del lado corto), ls (espaciado, % del tamaño),
-                     //   dist (repartir: cada letra centrada a paso fijo), lp (ese paso, % del ancho del collage), bold }
+                     //   dist (repartir: cada letra centrada a paso fijo), lp (ese paso, % del ancho del collage), bold,
+                     //   rot (giro en grados) }
     textSel: -1,
     currentId: null, // id del collage guardado que está abierto (null = sin guardar)
     dirty: false,    // hay cambios sin guardar
@@ -745,9 +746,11 @@
     }
     const tb = state.texts[state.textSel] && state.texts[state.textSel]._box;
     if (tb) {
+      ctx.save();
+      ctx.translate(tb.cx, tb.cy); ctx.rotate(tb.a);
       ctx.strokeStyle = '#ff3ea5'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
-      ctx.strokeRect(tb.x - 6, tb.y - 4, tb.w + 12, tb.h + 8);
-      ctx.setLineDash([]);
+      ctx.strokeRect(-tb.w / 2 - 6, -tb.h / 2 - 4, tb.w + 12, tb.h + 8);
+      ctx.restore();
     }
   }
 
@@ -1210,7 +1213,7 @@
   let textLock = true, textSub = 'font';
   const fmtPct = v => (Math.round(v * 10) / 10).toString().replace('.', ',') + ' %';
   const plainText = t => ({ text: t.text, font: t.font, color: t.color, x: t.x, y: t.y, w: t.w, h: t.h, ls: t.ls || 0,
-    dist: !!t.dist, lp: t.lp || 12, bold: !!t.bold });
+    dist: !!t.dist, lp: t.lp || 12, bold: !!t.bold, rot: t.rot || 0 });
 
   // El lienzo no carga las fuentes por sí solo: hay que pedirlas antes de dibujar
   const fontReady = new Map(), fontLoaded = new Set();
@@ -1243,7 +1246,8 @@
       const widths = lines.map(l => pitch ? distWidth(ctx, l, pitch) : lineWidth(ctx, l, sp));
       const mw = Math.max(px * 0.6, ...widths);
       const cx = t.x * W, cy = t.y * H;
-      ctx.translate(cx, cy); ctx.scale(sx, 1);
+      const a = (t.rot || 0) * Math.PI / 180;
+      ctx.translate(cx, cy); ctx.rotate(a); ctx.scale(sx, 1);
       lines.forEach((l, k) => {
         const y = (k - (lines.length - 1) / 2) * lh;
         if (pitch) {
@@ -1265,7 +1269,8 @@
         ctx.textAlign = 'center';
       });
       ctx.restore();
-      if (forView) t._box = { x: cx - mw * sx / 2, y: cy - lines.length * lh / 2, w: mw * sx, h: lines.length * lh };
+      // caja para tocarlo: centro, tamaño sin girar y giro
+      if (forView) t._box = { cx, cy, w: mw * sx, h: lines.length * lh, a };
     });
   }
 
@@ -1285,7 +1290,10 @@
   function hitText(pt) {
     for (let i = state.texts.length - 1; i >= 0; i--) {
       const b = state.texts[i]._box;
-      if (b && pt.x >= b.x - 12 && pt.x <= b.x + b.w + 12 && pt.y >= b.y - 10 && pt.y <= b.y + b.h + 10) return i;
+      if (!b) continue;
+      const dx = pt.x - b.cx, dy = pt.y - b.cy;
+      const lx = dx * Math.cos(b.a) + dy * Math.sin(b.a), ly = -dx * Math.sin(b.a) + dy * Math.cos(b.a);
+      if (Math.abs(lx) <= b.w / 2 + 12 && Math.abs(ly) <= b.h / 2 + 10) return i;
     }
     return -1;
   }
@@ -1315,13 +1323,19 @@
       const [a, b] = [...pointers.values()];
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
       if (gesture.pinch) {
         scaleText(t, dist / gesture.pinch.dist);
         t.x = clamp(t.x + (mid.x - gesture.pinch.mid.x) / viewW, 0, 1);
         t.y = clamp(t.y + (mid.y - gesture.pinch.mid.y) / viewH, 0, 1);
+        gesture.turn += normRot(ang - gesture.pinch.ang);
+        if (gesture.turnFrom === null && Math.abs(gesture.turn) > ROT_START) gesture.turnFrom = gesture.turn;
+        if (gesture.turnFrom !== null) t.rot = snapRot(gesture.rot0 + gesture.turn - gesture.turnFrom);
         renderSizes();
+      } else {
+        gesture.turn = 0; gesture.turnFrom = null; gesture.rot0 = t.rot || 0;
       }
-      gesture.pinch = { mid, dist };
+      gesture.pinch = { mid, dist, ang };
     }
     scheduleDraw();
   }
@@ -1505,6 +1519,7 @@
     const lo = Math.min(0, row.length - n), hi = Math.max(0, row.length - n);
     const j = clamp(Math.round((t.x * viewW - half - c0) / P), lo, hi);
     t.lp = P / viewW * 100;
+    t.rot = 0;   // encajar es para letras en fila sobre las fotos
     t.x = clamp((c0 + j * P + half) / viewW, 0, 1);
     textDef.lp = t.lp;
     markDirty(); renderSizes(); scheduleDraw();
