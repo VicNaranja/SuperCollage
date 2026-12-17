@@ -2,7 +2,6 @@
 
 Web app para hacer collages de fotos desde el móvil, pensada para iPhone y Safari. Funciona sin conexión y las fotos no salen del dispositivo.
 
-
 <p>
   <img src="docs/capturas/1-inicio.jpg" width="180" alt="Pantalla inicial">
   <img src="docs/capturas/2-editor.jpg" width="180" alt="Editor con cuatro fotos en rejilla">
@@ -32,9 +31,13 @@ Web app para hacer collages de fotos desde el móvil, pensada para iPhone y Safa
 - **Exportar**: JPG a calidad máxima, de 4096 px en el lado largo, para guardarlo en Fotos o descargarlo.
 - **Guardar y abrir**: los collages se guardan en el propio dispositivo (IndexedDB) con sus fotos originales, para volver a editarlos o exportarlos más tarde.
 
-## Instalarla en el iPhone
+## Usarla
 
-1. Abre [supercollage.vercel.app](https://supercollage.vercel.app) en Safari.
+Es una página estática: basta con servir esta carpeta tal cual, en cualquier alojamiento web o en un servidor local (por ejemplo, `python3 -m http.server` dentro de la carpeta).
+
+Para tenerla en el iPhone como una app:
+
+1. Abre en Safari la dirección donde la hayas publicado.
 2. Pulsa **Compartir → Añadir a pantalla de inicio**.
 3. Ábrela desde el icono: se ve a pantalla completa, como una app.
 
@@ -42,7 +45,7 @@ Web app para hacer collages de fotos desde el móvil, pensada para iPhone y Safa
 
 ## Cómo está hecha
 
-- Es un único `index.html` estático, sin dependencias ni compilación. Se publica en Vercel desde la rama `main`.
+- Es un único `index.html` estático, sin dependencias ni compilación.
 - Las fotos se reducen para la vista previa con `createImageBitmap`, fuera del hilo principal. Al exportar se usan las originales.
 - La carpeta `fonts/` lleva las fuentes de Google Fonts (licencia [SIL Open Font License](https://openfontlicense.org)), para que funcionen sin conexión.
 - En la app de pantalla de inicio de iOS 26 se corrige un fallo de WebKit ([bug 301108](https://bugs.webkit.org/show_bug.cgi?id=301108)) que dejaba un hueco en la parte de abajo.
