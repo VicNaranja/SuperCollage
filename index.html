@@ -44,8 +44,8 @@
   /* Cabecera */
   header{background:var(--bg);display:flex;align-items:center;justify-content:space-between;
     padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
-  .hleft{display:flex;align-items:center;gap:2px;margin-left:-8px}
-  .brand,.hist{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+  .hleft{display:flex;align-items:center;gap:0;margin-left:-8px}
+  .brand,.hist{width:37px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:50%}
   .brand svg{width:24px;height:24px;color:var(--muted)}
   .hist svg{width:22px;height:22px}
   .hbtns{display:flex;align-items:center;gap:8px}
@@ -182,6 +182,13 @@
   nav button.on{color:var(--accent)}
 
   /* Superposiciones */
+  /* Pantalla completa: el collage tal cual se exportará, sobre negro y fuera de las zonas del notch y la barra de inicio */
+  #full{position:fixed;inset:0;z-index:15;background:#000;display:flex;align-items:center;justify-content:center;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #fullView{display:block}
+  .full-hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);margin:0;text-align:center;
+    font-size:14px;color:rgba(255,255,255,.8);text-shadow:0 1px 3px #000;pointer-events:none;animation:fullHint 2.6s forwards}
+  @keyframes fullHint{0%,65%{opacity:1}100%{opacity:0}}
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:10}
   .overlay[hidden]{display:none}
   .spinner{width:38px;height:38px;border-radius:50%;border:3px solid #444;border-top-color:var(--accent);animation:spin .8s linear infinite}
@@ -273,6 +280,9 @@
     </button>
     <button type="button" class="hist" id="redoBtn" aria-label="Rehacer" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+    </button>
+    <button type="button" class="hist" id="fullBtn" aria-label="Ver en pantalla completa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
     </button>
   </div>
   <div class="hbtns">
@@ -448,6 +458,8 @@
 </div>
 
 <div id="toast"></div>
+
+<div id="full" hidden><canvas id="fullView"></canvas><p class="full-hint">Toca para salir</p></div>
 
 <script>
 (() => {
@@ -628,6 +640,23 @@
     return { sx: cx - vw / 2, sy: cy - vh / 2, sw: vw, sh: vh, s, cx, cy };
   }
 
+  // Pinta la foto p en su hueco c (vista previa, pantalla completa, miniatura y exportación pasan por aquí)
+  function drawPhoto(ctx, p, c, src, iw, ih) {
+    const r = srcRect(p, c, iw, ih);
+    ctx.drawImage(src, r.sx, r.sy, r.sw, r.sh, c.x, c.y, c.w, c.h);
+  }
+
+  // El collage limpio (sin marcas de selección) en un lienzo de W×H, con las copias reducidas de las fotos
+  function paintCollage(ctx, W, H) {
+    ctx.fillStyle = state.color;
+    ctx.fillRect(0, 0, W, H);
+    computeCells(state.photos.length, effLayout(), W, H).forEach((cell, i) => {
+      const p = state.photos[i];
+      if (p && !p.loading) drawPhoto(ctx, p, cell, p.src, p.src.width, p.src.height);
+    });
+    drawTexts(ctx, W, H);
+  }
+
   // ---------- Dibujo de la vista previa ----------
   function fitView() {
     const st = $('#stage');
@@ -676,9 +705,7 @@
 
     state.photos.forEach((p, i) => {
       if (p.loading) return;   // su hueco lo pinta la capa #loaders
-      const c = viewCells[i];
-      const r = srcRect(p, c, p.src.width, p.src.height);
-      ctx.drawImage(p.src, r.sx, r.sy, r.sw, r.sh, c.x, c.y, c.w, c.h);
+      drawPhoto(ctx, p, viewCells[i], p.src, p.src.width, p.src.height);
     });
     renderLoaders();
     drawTexts(ctx, viewW, viewH, true);
@@ -1523,8 +1550,7 @@
         try { const res = await loadImage(p.file); src = res.img; url = res.url; }
         catch (e) { src = p.src; }       // si falla la original, se usa la copia reducida
         const iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height;
-        const sr = srcRect(p, c, iw, ih);
-        ctx.drawImage(src, sr.sx, sr.sy, sr.sw, sr.sh, c.x, c.y, c.w, c.h);
+        drawPhoto(ctx, p, c, src, iw, ih);
         if (url) { URL.revokeObjectURL(url); src.src = ''; }
         await nextFrame();
       }
@@ -1635,13 +1661,7 @@
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.fillStyle = state.color;
-    ctx.fillRect(0, 0, W, H);
-    computeCells(state.photos.length, effLayout(), W, H).forEach((cell, i) => {
-      const p = state.photos[i], sr = srcRect(p, cell, p.src.width, p.src.height);
-      ctx.drawImage(p.src, sr.sx, sr.sy, sr.sw, sr.sh, cell.x, cell.y, cell.w, cell.h);
-    });
-    drawTexts(ctx, W, H);
+    paintCollage(ctx, W, H);
     return new Promise(res => c.toBlob(b => { c.width = c.height = 0; res(b); }, 'image/jpeg', 0.82));
   }
 
@@ -1831,6 +1851,40 @@
   $('#homeBtn').addEventListener('click', () => showHome('main'));
   $('#saveBtn').addEventListener('click', saveCollage);
   $('#undoBtn').addEventListener('click', undo);
+
+  // ---------- Pantalla completa ----------
+  const full = $('#full'), fullView = $('#fullView');
+  function renderFull() {
+    const cs = getComputedStyle(full);
+    const aw = full.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const ah = full.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (aw <= 0 || ah <= 0) return;
+    const r = ratio();
+    let w = aw, h = aw / r;
+    if (h > ah) { h = ah; w = ah * r; }
+    w = Math.floor(w); h = Math.floor(h);
+    const dpr = window.devicePixelRatio || 1;
+    fullView.style.width = w + 'px'; fullView.style.height = h + 'px';
+    fullView.width = Math.round(w * dpr); fullView.height = Math.round(h * dpr);
+    const ctx = fullView.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    paintCollage(ctx, w, h);
+  }
+  function openFull() {
+    if (!state.photos.length) { toast('Añade fotos primero'); return; }
+    document.activeElement && document.activeElement.blur();
+    full.hidden = false;
+    renderFull();
+  }
+  function closeFull() {
+    full.hidden = true;
+    fullView.width = fullView.height = 0;   // liberar memoria en iOS
+  }
+  $('#fullBtn').addEventListener('click', openFull);
+  full.addEventListener('click', closeFull);
+  window.addEventListener('resize', () => { if (!full.hidden) renderFull(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !full.hidden) closeFull(); });
   $('#redoBtn').addEventListener('click', redo);
   // En el ordenador: ⌘Z / Ctrl+Z y ⇧⌘Z / Ctrl+Y (en el campo de texto se deja el deshacer propio del campo)
   document.addEventListener('keydown', e => {
