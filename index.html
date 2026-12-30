@@ -1174,6 +1174,7 @@
 
   // ---------- Texto ----------
   // Fuentes del sistema (iPhone/Mac) y fuentes libres de Google Fonts incluidas en /fonts (licencia OFL)
+  // Al añadir una con archivo, ponerla también en sw.js para que esté disponible sin conexión
   const FONTS = [
     { key: 'helvetica', label: 'Helvetica', family: '"Helvetica Neue", Helvetica, Arial, sans-serif', weight: 700 },
     { key: 'montserrat', label: 'Montserrat', weight: 700, file: 'montserrat-700' },
@@ -1981,6 +1982,11 @@
   fitView();
   resetHistory();
   showHome('main');
+
+  // Guarda una copia de la app en el dispositivo para abrirla sin conexión (sw.js). Solo funciona con https o en localhost
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Sin copia para usar sin conexión:', e)));
+  }
 })();
 </script>
 </body>

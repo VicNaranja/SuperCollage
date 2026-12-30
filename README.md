@@ -41,13 +41,18 @@ Para tenerla en el iPhone como una app:
 2. Pulsa **Compartir → Añadir a pantalla de inicio**.
 3. Ábrela desde el icono: se ve a pantalla completa, como una app.
 
+La primera vez que la abras desde el icono hace falta conexión, porque es entonces cuando guarda su copia en el iPhone. Desde ese momento se abre también sin conexión, y con conexión carga siempre la última versión.
+
+Para que funcione sin conexión, tiene que estar publicada con `https`. En `localhost` también vale.
+
 > **Nota:** iOS guarda algunos ajustes de la web, como el estilo de la barra de estado, en el momento de crear el icono. Si después de una actualización la parte de arriba o de abajo se ve mal, borra el icono y vuelve a añadirlo.
 
 ## Cómo está hecha
 
-- Es un único `index.html` estático, sin dependencias ni compilación.
+- Todo está en un `index.html` estático, sin dependencias ni compilación.
+- `sw.js` es el *service worker* que guarda la página, las fuentes y los iconos en el dispositivo. La página se pide primero a la red; si falla o tarda más de 2 segundos, se abre la copia guardada. Al añadir o cambiar una fuente o un icono hay que revisar su lista de archivos y subir `VERSION`.
 - Las fotos se reducen para la vista previa con `createImageBitmap`, fuera del hilo principal. Al exportar se usan las originales.
-- La carpeta `fonts/` lleva las fuentes de Google Fonts (licencia [SIL Open Font License](https://openfontlicense.org)), para que funcionen sin conexión.
+- La carpeta `fonts/` lleva las fuentes de Google Fonts (licencia [SIL Open Font License](https://openfontlicense.org)), así que no se pide nada a otros servidores.
 - En la app de pantalla de inicio de iOS 26 se corrige un fallo de WebKit ([bug 301108](https://bugs.webkit.org/show_bug.cgi?id=301108)) que dejaba un hueco en la parte de abajo.
 
 Las fotos de las capturas son ilustraciones generadas para este README.
